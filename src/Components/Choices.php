@@ -49,10 +49,12 @@ final class Choices extends QuoinComponent
         return $this->styled($list, $data);
     }
 
+    /** The locale's words for a marker state, else (no line in the locale or its fallback) the packaged English. */
     private static function translated(string $key): string
     {
-        $text = __('quoin::choices.' . $key);
+        $line = 'quoin::choices.' . $key;
+        $text = app('translator')->has($line) ? __($line) : null;
 
-        return is_string($text) ? $text : $key;
+        return is_string($text) && trim($text) !== '' ? $text : ['selected' => 'selected', 'unselected' => 'not selected'][$key];
     }
 }

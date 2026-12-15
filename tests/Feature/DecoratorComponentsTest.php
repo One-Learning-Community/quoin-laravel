@@ -272,6 +272,13 @@ final class DecoratorComponentsTest extends TestCase
         self::assertSame(['ja', 'nicht ausgewählt'], self::markerAlts($list));
     }
 
+    public function test_choices_state_text_falls_back_to_english_without_a_translation(): void
+    {
+        app()->setLocale('de');
+        app('translator')->setFallback('de');
+        self::assertSame(['selected', 'not selected'], self::markerAlts($this->nodeFrom('<x-doc::choices>' . self::TWO . '</x-doc::choices>')));
+    }
+
     public function test_choices_state_text_must_be_a_non_blank_string(): void
     {
         $this->expectException(InvalidValue::class);
