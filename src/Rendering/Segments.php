@@ -127,7 +127,7 @@ final class Segments
                 if ($seg->style() != Style::none() || $seg->styleName() !== null && $seg->styleName() !== 'equation') {
                     throw new InvalidStructure(Tag::of('math') . ' inside ' . Tag::of($tag) . ' takes no style attributes; style the surrounding text');
                 }
-                $out = $out->append(Text::spans(Span::math($seg->math())));
+                $out = $out->append(Text::spans(Span::math($seg->math())->alt($seg->altText())));
             } elseif ($seg instanceof Text || $seg instanceof View) {
                 $out = $out->append(Markup::flatten($seg));
             } else {

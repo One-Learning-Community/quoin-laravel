@@ -7,6 +7,7 @@ namespace Quoin\Laravel;
 use Illuminate\Support\Traits\Macroable;
 use Quoin\Document;
 use Quoin\Export\Encryption;
+use Quoin\Export\PdfA;
 
 /** A resolved document waiting to be exported; each format method returns a {@see PendingOutput}. */
 final class PendingDocument
@@ -21,6 +22,9 @@ final class PendingDocument
         private readonly Document $document,
         private readonly QuoinManager $manager,
         private readonly ?Encryption $encryption = null,
+        private readonly ?bool $tagged = null,
+        /** false = not set (use `quoin.pdfa`), null = explicitly not PDF/A */
+        private readonly PdfA|false|null $pdfA = false,
     ) {
     }
 
@@ -30,7 +34,7 @@ final class PendingDocument
      */
     public function encrypt(#[\SensitiveParameter] string|Encryption $password): self
     {
-        return new self($this->document, $this->manager, is_string($password) ? Encryption::password($password) : $password);
+        return new self($this->document, $this->manager, is_string($password) ? Encryption::password($password) : $password, $this->tagged, $this->pdfA);
     }
 
     /**
@@ -44,7 +48,29 @@ final class PendingDocument
     {
         $override = ThemeConfig::override($values, 'in ->theme()', $this->manager->fontFamilies());
 
-        return new self($this->document->theme($override), $this->manager, $this->encryption);
+        return new self($this->document->theme($override), $this->manager, $this->encryption, $this->tagged, $this->pdfA);
+    }
+
+    /**
+     * A copy whose PDF is tagged (accessible, PDF/UA-1) or not, whatever `quoin.tagged` says.
+     * A tagged PDF needs a document title and language.
+     */
+    public function tagged(bool $on = true): self
+    {
+        return new self($this->document, $this->manager, $this->encryption, $on, $this->pdfA);
+    }
+
+    /**
+     * A copy whose PDF is an archival PDF/A at this level (a {@see PdfA} or its string, such as '2u'),
+     * or a regular PDF for null, whatever `quoin.pdfa` says.
+     */
+    public function pdfA(PdfA|string|null $level): self
+    {
+        if (is_string($level)) {
+            $level = PdfA::tryFrom($level) ?? throw new \InvalidArgumentException('Invalid PDF/A level ' . var_export($level, true) . '; expected ' . implode(', ', array_map(static fn (PdfA $l): string => $l->value, PdfA::cases())));
+        }
+
+        return new self($this->document, $this->manager, $this->encryption, $this->tagged, $level);
     }
 
     public function document(): Document
@@ -55,7 +81,18 @@ final class PendingDocument
     public function pdf(): PendingOutput
     {
         return $this->pdf ??= new PendingOutput(
-            fn (): \Quoin\Export\Output => $this->document->toPdf($this->manager->pdfOptions()->withEncryption($this->encryption)),
+            function (): \Quoin\Export\Output {
+                $options = $this->manager->pdfOptions()->withEncryption($this->encryption);
+
+                if ($this->tagged !== null) {
+                    $options = $options->withTagged($this->tagged);
+                }
+                if ($this->pdfA !== false) {
+                    $options = $options->withPdfA($this->pdfA);
+                }
+
+                return $this->document->toPdf($options);
+            },
             'document',
             'pdf',
             'application/pdf',

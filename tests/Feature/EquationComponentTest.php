@@ -9,7 +9,7 @@ use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Tests\TestCase;
 use Phactorial\Math;
-use Quoin\{Equation, Text};
+use Quoin\{Equation, Span, Text};
 
 final class EquationComponentTest extends TestCase
 {
@@ -34,6 +34,21 @@ final class EquationComponentTest extends TestCase
         self::assertCount(3, $spans);
         self::assertEquals(Math::row('x²'), $spans[1]->math);
         self::assertSame('Area is ', $spans[0]->text);
+    }
+
+    public function test_alt_is_the_formula_alt_text_block_and_inline(): void
+    {
+        $block = $this->nodeFrom('<x-doc::equation tex="x^2" alt="x squared" />');
+        self::assertInstanceOf(Equation::class, $block);
+        self::assertSame('x squared', $block->altText());
+        $none = $this->nodeFrom('<x-doc::equation tex="x^2" />');
+        self::assertInstanceOf(Equation::class, $none);
+        self::assertSame('', $none->altText());
+
+        $t = $this->nodeFrom('<x-doc::p>Area is <x-doc::math tex="r^2" alt="r squared" /> here.</x-doc::p>');
+        self::assertInstanceOf(Text::class, $t);
+        $math = array_values(array_filter($t->spanList(), static fn (Span $s): bool => $s->math !== null));
+        self::assertSame('r squared', $math[0]->mathAlt);
     }
 
     public function test_math_outside_text_is_a_block_equation(): void

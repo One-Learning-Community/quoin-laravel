@@ -34,6 +34,21 @@ final class QrCodeComponentTest extends TestCase
         self::assertSame(QrCode::DEFAULT_QUIET_ZONE, $n->quietZoneModules());
     }
 
+    public function test_alt_is_passed_to_the_code_and_survives_styling(): void
+    {
+        $n = $this->nodeFrom('<x-doc::qr-code value="x" alt="Scan to pay" level="H" shape="dots" width="30mm" />');
+
+        self::assertInstanceOf(QrCode::class, $n);
+        self::assertSame('Scan to pay', $n->altText());
+        self::assertSame('Scan to pay', $n->label());
+        self::assertSame(ErrorCorrection::High, $n->level());
+        self::assertSame(QrShape::Dots, $n->design()?->shape);
+        $plain = $this->nodeFrom('<x-doc::qr-code value="x" />');
+        self::assertInstanceOf(QrCode::class, $plain);
+        self::assertSame('', $plain->altText());
+        self::assertSame('QR code: x', $plain->label());
+    }
+
     public function test_level_accepts_names(): void
     {
         $n = $this->nodeFrom('<x-doc::qr-code value="x" level="quartile" />');

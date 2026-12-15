@@ -15,7 +15,7 @@ final class QrCode extends QuoinComponent
 {
     protected function ownAttributes(): array
     {
-        return ['value', 'level', 'quiet-zone', 'shape', 'eyes', 'eye-color', 'gradient', 'gradient-type'];
+        return ['value', 'level', 'quiet-zone', 'shape', 'eyes', 'eye-color', 'gradient', 'gradient-type', 'alt'];
     }
 
     protected function build(array $data): object
@@ -59,6 +59,11 @@ final class QrCode extends QuoinComponent
                 : QrGradient::Diagonal);
         } elseif (isset($own['gradient-type'])) {
             throw self::invalid('gradient-type', $own['gradient-type'], 'it needs a gradient, such as gradient="#4f46e5 #0e7490"');
+        }
+
+        $alt = $this->altOwn($own);
+        if ($alt !== null) {
+            $node = $node->alt($alt);
         }
 
         return $this->styled($node, $data);

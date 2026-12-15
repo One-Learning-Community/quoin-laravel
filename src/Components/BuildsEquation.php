@@ -10,7 +10,8 @@ use Phactorial\Math;
 use Phactorial\Node\Node as MathNode;
 
 /**
- * The shared build of the equation and math components: a `math` attribute (string or node) or a `tex` attribute (a TeX string), and no content.
+ * The shared build of the equation and math components: a `math` attribute (string or node) or a `tex` attribute (a TeX string),
+ * an optional `alt` (what a tagged PDF gives a screen reader for the formula), and no content.
  *
  * @internal Engine detail, not public API. It may change in any release.
  */
@@ -18,7 +19,7 @@ trait BuildsEquation
 {
     protected function ownAttributes(): array
     {
-        return ['math', 'tex'];
+        return ['math', 'tex', 'alt'];
     }
 
     protected function build(array $data): object
@@ -30,6 +31,7 @@ trait BuildsEquation
         ['own' => $own] = $this->attrs($data);
         $math = $own['math'] ?? null;
         $tex = $own['tex'] ?? null;
+        $alt = $this->altOwn($own) ?? '';
         if ($math !== null && $tex !== null) {
             throw new InvalidStructure("$tag takes either math or tex, not both");
         }
@@ -38,7 +40,7 @@ trait BuildsEquation
                 throw new InvalidStructure("$tag needs the tex attribute to be a string of TeX");
             }
 
-            return $this->styled(\Quoin\Equation::of(Math::tex($tex)), $data);
+            return $this->styled(\Quoin\Equation::of(Math::tex($tex))->alt($alt), $data);
         }
         if (!is_string($math) && !$math instanceof MathNode) {
             throw new InvalidStructure("$tag requires a math attribute (a string, or a node built with Phactorial\\Math) or a tex attribute (a TeX string)");
@@ -48,6 +50,6 @@ trait BuildsEquation
             $math = Math::mathml($math);
         }
 
-        return $this->styled(\Quoin\Equation::of($math), $data);
+        return $this->styled(\Quoin\Equation::of($math)->alt($alt), $data);
     }
 }

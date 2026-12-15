@@ -63,6 +63,11 @@ final class QuoinServiceProvider extends ServiceProvider
             __DIR__ . '/../config/quoin.php' => $this->app->configPath('quoin.php'),
         ], 'quoin-config');
 
+        $this->loadTranslationsFrom(__DIR__ . '/../lang', 'quoin');
+        $this->publishes([
+            __DIR__ . '/../lang' => $this->app->langPath('vendor/quoin'),
+        ], 'quoin-lang');
+
         if ($this->app->runningInConsole()) {
             $this->commands([FontsCommand::class, InstallFontCommand::class]);
         }

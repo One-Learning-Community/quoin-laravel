@@ -12,7 +12,7 @@ use Quoin\Laravel\Exception\InvalidStructure;
 use Quoin\Laravel\Preview\PreviewRegistry;
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\OverflowMode;
-use Quoin\Export\{Exporter, ExportOptions, FidelityLevel, FidelityReport, FontMode, HtmlOptions, PdfOptions};
+use Quoin\Export\{Exporter, ExportOptions, FidelityLevel, FidelityReport, FontMode, HtmlOptions, PdfA, PdfOptions};
 use Quoin\Html\FontSource;
 use Quoin\Markup\{BlankParagraphs, MarkupOptions, StyleMode};
 use Quoin\Style\{Style, Theme};
@@ -370,6 +370,20 @@ class QuoinManager
             throw new \InvalidArgumentException('Invalid quoin.bookmarks: ' . (is_scalar($bookmarks) ? var_export($bookmarks, true) : get_debug_type($bookmarks)) . '; expected true or false');
         }
 
+        $tagged = config('quoin.tagged', false);
+        if (!is_bool($tagged)) {
+            throw new \InvalidArgumentException('Invalid quoin.tagged: ' . (is_scalar($tagged) ? var_export($tagged, true) : get_debug_type($tagged)) . '; expected true or false');
+        }
+
+        $pdfA = config('quoin.pdfa');
+        if ($pdfA !== null) {
+            $level = is_string($pdfA) ? PdfA::tryFrom($pdfA) : null;
+            if ($level === null) {
+                throw new \InvalidArgumentException('Invalid quoin.pdfa: ' . (is_scalar($pdfA) ? var_export($pdfA, true) : get_debug_type($pdfA)) . '; expected null, ' . implode(', ', array_slice(array_map(static fn (PdfA $l): string => $l->value, PdfA::cases()), 0, -1)) . ' or ' . PdfA::cases()[count(PdfA::cases()) - 1]->value);
+            }
+            $pdfA = $level;
+        }
+
         $base = $this->exportOptions();
 
         return new PdfOptions(
@@ -380,6 +394,8 @@ class QuoinManager
             overflow: $mode,
             cacheDir: self::cacheDir(),
             bookmarks: $bookmarks,
+            tagged: $tagged,
+            pdfA: $pdfA,
         );
     }
 
