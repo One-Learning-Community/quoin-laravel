@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Rendering;
 
 use Quoin\Exception\UnknownAttribute;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Style\{Theme, ThemeOverride};
 

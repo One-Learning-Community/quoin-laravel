@@ -7,7 +7,7 @@ namespace Quoin\Laravel\Tests\Feature;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 use Quoin\Laravel\Components\Pre;
 use Quoin\Laravel\Facades\Quoin;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 use Quoin\Text;
 

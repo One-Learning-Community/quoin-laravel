@@ -7,6 +7,7 @@ namespace Quoin\Laravel;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Html\{GoogleFonts, LocalFonts};
 use Quoin\Laravel\Console\{FontsCommand, InstallFontCommand};
 use Quoin\Laravel\Preview\{PreviewController, PreviewRegistry};
@@ -29,11 +30,11 @@ final class QuoinServiceProvider extends ServiceProvider
         $this->app->bind(GoogleFonts::class, static function (): GoogleFonts {
             $host = config('quoin.html.google_fonts.host', 'https://fonts.googleapis.com');
             if (!is_string($host) || !GoogleFonts::validHost($host)) {
-                throw new \InvalidArgumentException('Invalid quoin.html.google_fonts.host: ' . self::show($host) . '; expected an http or https URL with no query or fragment');
+                throw new InvalidArgument('Invalid quoin.html.google_fonts.host: ' . self::show($host) . '; expected an http or https URL with no query or fragment');
             }
             $display = config('quoin.html.google_fonts.display', 'swap');
             if (!is_string($display) || !in_array($display, GoogleFonts::DISPLAYS, true)) {
-                throw new \InvalidArgumentException('Invalid quoin.html.google_fonts.display: ' . self::show($display) . '; expected ' . self::joinOr(GoogleFonts::DISPLAYS));
+                throw new InvalidArgument('Invalid quoin.html.google_fonts.display: ' . self::show($display) . '; expected ' . self::joinOr(GoogleFonts::DISPLAYS));
             }
 
             return new GoogleFonts($host, $display, self::families('google_fonts'));
@@ -42,7 +43,7 @@ final class QuoinServiceProvider extends ServiceProvider
         $this->app->bind(LocalFonts::class, static function (): LocalFonts {
             $mode = config('quoin.html.local_fonts.mode', 'embed');
             if ($mode !== 'embed' && $mode !== 'link') {
-                throw new \InvalidArgumentException('Invalid quoin.html.local_fonts.mode: ' . self::show($mode) . '; expected embed or link');
+                throw new InvalidArgument('Invalid quoin.html.local_fonts.mode: ' . self::show($mode) . '; expected embed or link');
             }
             $families = self::families('local_fonts');
             if ($mode === 'embed') {
@@ -50,7 +51,7 @@ final class QuoinServiceProvider extends ServiceProvider
             }
             $fontUrl = QuoinManager::fontUrlResolver();
             if ($fontUrl === null) {
-                throw new \InvalidArgumentException('quoin.html.local_fonts.mode is link, which needs quoin.html.font_url');
+                throw new InvalidArgument('quoin.html.local_fonts.mode is link, which needs quoin.html.font_url');
             }
 
             return LocalFonts::link($fontUrl, $families);
@@ -104,7 +105,7 @@ final class QuoinServiceProvider extends ServiceProvider
             return null;
         }
         if (!is_array($families) || !array_is_list($families) || array_filter($families, static fn (mixed $f): bool => !is_string($f)) !== []) {
-            throw new \InvalidArgumentException("Invalid quoin.html.$block.families: " . self::show($families) . '; expected null or a list of family names');
+            throw new InvalidArgument("Invalid quoin.html.$block.families: " . self::show($families) . '; expected null or a list of family names');
         }
 
         return $families;

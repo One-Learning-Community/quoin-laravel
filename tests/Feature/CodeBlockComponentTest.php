@@ -191,12 +191,7 @@ final class CodeBlockComponentTest extends TestCase
         config(['quoin.code.grammars' => ['demo' => self::FIX . '/demo.tmLanguage.json']]);
         app()->forgetInstance(QuoinManager::class);
         Quoin::clearResolvedInstances();
-        app()->instance(QuoinManager::class, new class(app(\Quoin\Laravel\Rendering\NodeRegistry::class), app(\Quoin\Laravel\Preview\PreviewRegistry::class)) extends QuoinManager {
-            protected function phikiAvailable(): bool
-            {
-                return false;
-            }
-        });
+        app()->instance(QuoinManager::class, new QuoinManager(app(\Quoin\Laravel\Rendering\NodeRegistry::class), app(\Quoin\Laravel\Preview\PreviewRegistry::class), phikiAvailable: false));
 
         $view = $this->rendered('<x-doc::pre language="demo">demo</x-doc::pre>');
         self::assertSame([], self::colors($view));

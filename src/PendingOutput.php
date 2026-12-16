@@ -10,6 +10,7 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Mail\Attachment;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
+use Quoin\Exception\WriteFailed;
 use Quoin\Export\Output;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +23,8 @@ final class PendingOutput implements Attachable, Responsable
     private ?Output $output = null;
 
     /**
+     * @internal Built by the pending document's `pdf()`, `docx()` and `html()`.
+     *
      * @param \Closure(): Output $render
      * @param string|null $extension the format's file extension, so a default name needs no render; null asks the output
      * @param string|null $mime the format's MIME type, so an attachment needs no render to be described; null asks the output
@@ -56,12 +59,12 @@ final class PendingOutput implements Attachable, Responsable
      *
      * @param string|null $disk the disk name; null uses the default disk
      * @param array<string, mixed>|string $options passed to the disk's put(), e.g. 'public' for visibility
-     * @throws \RuntimeException when the disk reports a failed write
+     * @throws \Quoin\Exception\WriteFailed when the disk reports a failed write
      */
     public function store(string $path, ?string $disk = null, array|string $options = []): static
     {
         if (!app(Filesystem::class)->disk($disk)->put($path, $this->output()->bytes(), $options)) {
-            throw new \RuntimeException("Could not write '$path' to the " . ($disk === null ? 'default' : "'$disk'") . ' disk');
+            throw new WriteFailed("Could not write '$path' to the " . ($disk === null ? 'default' : "'$disk'") . ' disk');
         }
 
         return $this;

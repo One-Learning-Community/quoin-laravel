@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Components;
 
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Exception\InvalidValue;
 use Quoin\Style\TextAlign;
@@ -34,7 +35,7 @@ class Td extends QuoinComponent
         if (isset($own['align'])) {
             $align = TextAlign::tryFrom((string) $own['align'])
                 ?? throw InvalidValue::for('align', (string) $own['align'])->because('expected left, right, center or justify')->withContext('align')->within($where);
-            $cell = $cell->align($align);
+            $cell = $cell->textAlign($align);
         }
 
         return $this->styled($cell, $data);

@@ -6,6 +6,7 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Decorator\KeyValuePair;
 use Quoin\Exception\InvalidValue;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Text;
 use Quoin\View;

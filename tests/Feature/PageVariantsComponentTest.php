@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\{Document, Page};
 use Quoin\Exception\InvalidValue;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 
 /** The first-header, first-footer, even-header and even-footer slots and the mirror attribute on <x-doc::page>. */

@@ -9,7 +9,7 @@ Blade components for [Quoin](../../README.md): `<x-doc::*>` tags compile into th
 
 **Documentation:** [one-learning-community.github.io/quoin/laravel](https://one-learning-community.github.io/quoin/laravel/)
 
-> **Status: 0.22, before 1.0.** Until 1.0 a minor version may change the API; patch versions won't.
+> **Status: 0.23, before 1.0.** Until 1.0 a minor version may change the API; patch versions won't.
 
 ## Install
 
@@ -37,7 +37,7 @@ use Quoin\Laravel\Facades\Quoin;
 Route::get('/hello', fn () => Quoin::view('pdf.hello', ['name' => 'Ada'])->pdf()->download('hello.pdf'));
 ```
 
-A view must have exactly one `<x-doc::document>` root. `Quoin::view($view, $data)` returns a `PendingDocument`; `->document()` gives the core `Document` and `->pdf()` a `PendingOutput` with `download($filename)`, `streamDownload($filename)` (a streamed response that renders as it's sent; Livewire and Filament actions need it), `inline($filename)`, `save($path)`, `store($path, $disk = null)` (a Laravel filesystem disk), `toString()` and `output()`. The filename defaults to `document.pdf`. A `PendingOutput` returned from a route renders inline. `Quoin::make($document)` wraps a `Document` you built in PHP the same way. `->encrypt('secret')` (or an `Encryption` with custom permissions) returns a copy whose PDF opens only with that password; HTML is not affected.
+A view must have exactly one `<x-doc::document>` root. `Quoin::view($view, $data)` returns a `PendingDocument`; `->document()` gives the core `Document` and `->pdf()` a `PendingOutput` with `download($filename)`, `streamDownload($filename)` (a streamed response that renders as it's sent; Livewire and Filament actions need it), `inline($filename)`, `save($path)`, `store($path, $disk = null)` (a Laravel filesystem disk), `toString()` and `output()`. The filename defaults to `document.pdf`. A `PendingOutput` returned from a route renders inline. `Quoin::make($document)` wraps a `Document` you built in PHP the same way. `->tagged()` makes the PDF accessible (tagged, PDF/UA-1) and `->pdfA('2u')` makes it an archival PDF/A (or `null` for a regular one), each overriding its config key. `->encrypt('secret')` (or an `Encryption` with custom permissions) returns a copy whose PDF opens only with that password; HTML is not affected.
 
 Full examples: [`examples/laravel`](../../examples/laravel) (invoice, transcript, report). Content inside `<x-doc::document>` may also contain your own Blade components, which can themselves contain `<x-doc::*>` tags.
 
@@ -122,9 +122,9 @@ final class CdnImageUrl implements ImageUrlResolver
 {
     public function __invoke(Image $image): ?string
     {
-        ['kind' => $kind, 'value' => $value] = $image->source();
+        $path = $image->path();
 
-        return $kind === 'file' ? asset('img/' . basename($value)) : null; // null = embed
+        return $path !== null ? asset('img/' . basename($path)) : null; // null = embed
     }
 }
 
@@ -196,7 +196,7 @@ Style attributes (next section) work on every tag marked "style" below. Values a
 | `<x-doc::view>` | `align` | Style. Generic container. |
 | `<x-doc::row>` | `align` | Style. Lays children out horizontally. |
 | `<x-doc::column>` | `align` | Style. Lays children out vertically. |
-| `<x-doc::text>` | `align`, `size` | Style. Inline markup allowed: `<b>`, `<i>`, `<u>`, `<s>`, `<mark>`, `<code>`, `<a href>`, `<br>`, `<span>`, `<badge type variant>`. |
+| `<x-doc::text>` | `align`, `size` | Style. Inline markup allowed: `<b>`, `<i>`, `<u>`, `<s>`, `<mark>`, `<code>`, `<a href>`, `<br>`, `<span>`, `<badge tone variant>`. |
 | `<x-doc::h1>` ... `<x-doc::h4>` | `align`, `size` | Style. Heading presets. |
 | `<x-doc::p>` | `align`, `size` | Style. Paragraph preset. |
 | `<x-doc::qr-code>` | `value`, `level` (`L`/`M`/`Q`/`H`), `quiet-zone`, `shape` (`square`/`rounded`/`dots`; the last two raise `level` to at least `Q`), `eyes` (`square`/`dot`/`pointy`), `eye-color`, `gradient` (two colors), `gradient-type` | Style. A square QR code drawn as vectors in the text color; `width` sets its size (25mm by default). The styling attributes need `composer require bacon/bacon-qr-code`. No content. |
@@ -279,7 +279,7 @@ Boolean values: bare attribute or `true`/`1`/`false`/`0`. Any attribute not list
 Quoin::view('pdf.invoice', $data)->theme(['color' => $customer->brand_color])->pdf();
 ```
 
-Keys are `font_family`, `mono_family`, `font_size`, `color`, `line_height`, `code_theme` and `styles` (in the `quoin.styles` shape); the first five work as in `quoin.theme`. `Merriweather` must be bundled or registered in `fonts`. Order: config, the view's document, the controller's `->theme()`, then the page. Named styles merge onto the existing style (`quoin.styles` still replaces). `->theme()` can change values and restyle existing names, but a new style name the view uses must be defined in config or in a `:theme` in the view. Headings take their look from `h1` to `h4` styles when defined.
+Keys are `font_family`, `mono_family`, `font_size`, `color`, `line_height`, `code_theme` and `styles` (in the `quoin.styles` shape); `Merriweather` must be bundled or registered in `fonts`. Order: config, the view's document, the controller's `->theme()`, then the page. Named styles merge onto the existing style (`quoin.styles` still replaces). `->theme()` can change values and restyle existing names, but a new style name the view uses must be defined in config or in a `:theme` in the view. Headings take their look from `h1` to `h4` styles when defined.
 
 ## Named styles
 
@@ -311,11 +311,11 @@ Ready-made pieces that give content a look (each takes a `variant`, which also a
 A bordered box with an optional title strip. `callout` and `badge` share tone names, so you can pair them:
 
 ```blade
-<x-doc::callout type="warning" title="Before you start">Answers cannot be changed.</x-doc::callout>
-<x-doc::badge type="tip">Agree</x-doc::badge>
+<x-doc::callout tone="warning" title="Before you start">Answers cannot be changed.</x-doc::callout>
+<x-doc::badge tone="tip">Agree</x-doc::badge>
 ```
 
-`callout` types: `note` (default), `tip`, `warning`, `danger`. `badge` types: `neutral` (default), `note`, `tip`, `warning`, `danger`. A badge is a block that hugs its text. Inside a text tag it is an inline badge instead (`<badge type="tip">` in markup; `variant` works too), with a plain-text label.
+`callout` tones: `note` (default), `tip`, `warning`, `danger`. `badge` tones: `neutral` (default), `note`, `tip`, `warning`, `danger`. A badge is a block that hugs its text. Inside a text tag it is an inline badge instead (`<badge tone="tip">` in markup; `variant` works too), with a plain-text label.
 
 ```blade
 <x-doc::blockquote cite="Jane Smith, 2024">Quoted words.</x-doc::blockquote>
@@ -350,7 +350,7 @@ A bordered box that shows `placeholder` when its content is empty (no children, 
 ```blade
 <x-doc::key-value label-width="30%">
   <x-doc::kv label="Respondent">Jane Smith</x-doc::kv>
-  <x-doc::kv label="I can use this at work"><x-doc::badge type="tip">Agree</x-doc::badge></x-doc::kv>
+  <x-doc::kv label="I can use this at work"><x-doc::badge tone="tip">Agree</x-doc::badge></x-doc::kv>
 </x-doc::key-value>
 ```
 
@@ -405,7 +405,7 @@ Define a style with the same name in `config/quoin.php`. It replaces the built-i
 ],
 ```
 
-In PHP, `$theme->withStyle('callout.warning', Style::make(...))` does the same. To add a tone, define `callout.<tone>` and `callout.title.<tone>` (as `success` above), then write `type="success"`; a badge tone needs `badge.<tone>`. Style names can also be combined in a `style` attribute, space-separated: `style="callout callout.success"`.
+In PHP, `$theme->withStyle('callout.warning', Style::make(...))` does the same. To add a tone, define `callout.<tone>` and `callout.title.<tone>` (as `success` above), then write `tone="success"`; a badge tone needs `badge.<tone>`. Style names can also be combined in a `style` attribute, space-separated: `style="callout callout.success"`.
 
 ## Rich text from your database
 
@@ -516,7 +516,7 @@ Set `QUOIN_PREVIEW=true`. Only in the `local` environment, `GET /_quoin` lists t
 ## Errors
 
 - `Quoin\Exception\UnknownAttribute` and `Quoin\Exception\InvalidValue`: reported with the tag (`on <x-doc::td>`), the attribute and, where possible, a suggestion.
-- `Quoin\Laravel\Exception\InvalidStructure`: misplaced content, such as a `<x-doc::tr>` outside a table, a missing `<x-doc::document>` root, or an unknown page slot.
+- `Quoin\Exception\InvalidStructure`: misplaced content, such as a `<x-doc::tr>` outside a table, a missing `<x-doc::document>` root, or an unknown page slot.
 - `Quoin\Exception\ImageUnreadable`: the `src` file is missing or cannot be read as an image.
 - `Quoin\Exception\LayoutOverflow`: a block cannot fit on a page even after every permitted split. Controlled by `overflow`: throw (default in `local`/`testing`) or clip.
 

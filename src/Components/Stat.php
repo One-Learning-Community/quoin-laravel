@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Components;
 
+use Quoin\Laravel\Rendering\QuoinComponent;
+
 /**
  * `<x-doc::stat label="Revenue" note="Up 12%">$48,200</x-doc::stat>`: the slot is the value.
  *

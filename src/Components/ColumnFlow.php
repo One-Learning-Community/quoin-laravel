@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Quoin\Exception\InvalidValue;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Value\{Color, Length};
 

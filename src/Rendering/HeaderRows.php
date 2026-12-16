@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Laravel\Components;
+namespace Quoin\Laravel\Rendering;
 
 use Quoin\TableRow;
 

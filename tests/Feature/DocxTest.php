@@ -38,12 +38,7 @@ final class DocxTest extends TestCase
 
     public function testMissingPackageSaysHowToInstallIt(): void
     {
-        $manager = new class (app(NodeRegistry::class), app(PreviewRegistry::class)) extends QuoinManager {
-            protected static function docxExporterClass(): string
-            {
-                return 'Missing\\Exporter';
-            }
-        };
+        $manager = new QuoinManager(app(NodeRegistry::class), app(PreviewRegistry::class), docxExporterClass: 'Missing\\Exporter');
 
         $this->expectException(MissingExporter::class);
         $this->expectExceptionMessage('DOCX export needs quoin/docx: run "composer require quoin/docx".');
@@ -67,7 +62,7 @@ final class DocxTest extends TestCase
 
     private static function layoutPasses(): int
     {
-        return \Quoin\Docx\DocxExporter::$layoutPasses;
+        return \Quoin\Docx\Map\TocLayoutProbe::$layoutPasses;
     }
 
     public function testBadTocPageNumbersConfig(): void
@@ -85,13 +80,13 @@ final class DocxTest extends TestCase
         app()->forgetInstance(QuoinManager::class);
         $options = app(QuoinManager::class)->docxOptions();
         $this->assertInstanceOf(\Quoin\Docx\DocxOptions::class, $options);
-        $this->assertSame('/usr/local/bin/rsvg-convert', $options->rsvgConvert);
+        $this->assertSame('/usr/local/bin/rsvg-convert', $options->rsvgConvert());
 
         config(['quoin.docx.rsvg_convert' => '']);
         app()->forgetInstance(QuoinManager::class);
         $options = app(QuoinManager::class)->docxOptions();
         $this->assertInstanceOf(\Quoin\Docx\DocxOptions::class, $options);
-        $this->assertNull($options->rsvgConvert);
+        $this->assertNull($options->rsvgConvert());
     }
 
     public function testBadRsvgConvertConfig(): void
@@ -139,12 +134,7 @@ final class DocxTest extends TestCase
     #[DefineEnvironment('previewLocal')]
     public function testDocxPreviewWithoutThePackageIsNotFound(): void
     {
-        app()->instance(QuoinManager::class, new class (app(NodeRegistry::class), app(PreviewRegistry::class)) extends QuoinManager {
-            protected static function docxExporterClass(): string
-            {
-                return 'Missing\\Exporter';
-            }
-        });
+        app()->instance(QuoinManager::class, new QuoinManager(app(NodeRegistry::class), app(PreviewRegistry::class), docxExporterClass: 'Missing\\Exporter'));
         Quoin::preview('pdf.hello', ['name' => 'World']);
 
         $response = $this->get('/_quoin/pdf.hello?format=docx');

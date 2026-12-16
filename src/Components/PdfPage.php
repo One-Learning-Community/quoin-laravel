@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Quoin\Exception\{InvalidValue, PdfUnreadable};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Rendering\ImagePath;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 
 /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Tests\Unit;
 
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Rendering\{NodeRegistry, Segments};
 use Quoin\Text;
 use Quoin\Laravel\Tests\TestCase;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel;
 
-use InvalidArgumentException;
+use Quoin\Exception\InvalidArgument;
 
 /**
  * Builds the Blade tag names (`<x-doc::page>`) shown in error messages, from `quoin.prefix`.
@@ -25,7 +25,7 @@ final class Tag
         }
 
         if (!is_string($prefix) || preg_match('/^[a-z][a-z0-9-]*$/', $prefix) !== 1) {
-            throw new InvalidArgumentException(
+            throw new InvalidArgument(
                 'Invalid quoin.prefix: ' . (is_string($prefix) ? $prefix : get_debug_type($prefix)) . '; expected lowercase letters, digits and dashes',
             );
         }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Components;
 
+use Quoin\Laravel\Rendering\QuoinComponent;
+
 /**
  * `<x-doc::signature name="…" role="…" date="…">`: the slot sits on the line (an image, a typed name, or nothing).
  *

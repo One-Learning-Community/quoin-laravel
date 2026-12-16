@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Rendering;
 
 use Quoin\Laravel\Tag;
-use Quoin\Laravel\Exception\InvalidStructure;
-use Quoin\Laravel\Components\HeaderRows;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Decorator\Badge;
 use Quoin\Decorator\ChoiceOption;
 use Quoin\Decorator\KeyValuePair;
@@ -51,6 +50,9 @@ final class Segments
             } else {
                 if ($seg instanceof Document) {
                     throw new InvalidStructure(Tag::of('document') . ' must be the outermost tag; it cannot go inside ' . Tag::of($tag));
+                }
+                if ($seg instanceof \Quoin\Page && !in_array(\Quoin\Page::class, $allow, true)) {
+                    throw new InvalidStructure(Tag::of('page') . ' must be directly inside ' . Tag::of('document'));
                 }
                 if ($seg instanceof Place && !in_array(Place::class, $allow, true)) {
                     throw new InvalidStructure(Tag::of('place') . ' only works in the overlay slot of ' . Tag::of('page'));

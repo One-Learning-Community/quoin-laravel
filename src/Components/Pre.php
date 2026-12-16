@@ -6,9 +6,10 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Decorator\CodeBlock;
 use Quoin\Exception\InvalidValue;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\Laravel\QuoinManager;
+use Quoin\Laravel\Rendering\{PreMark, QuoinComponent};
 use Quoin\Laravel\Tag;
 use Quoin\Span;
 use Quoin\Style\Style;
@@ -27,7 +28,7 @@ final class Pre extends QuoinComponent
      * cost the first line its indentation; this private-use code point, inserted right after the
      * opening tag at compile time, keeps the slot's start intact until {@see lines()} removes it.
      */
-    public const string START = "\u{E000}";
+    public const string START = PreMark::START;
 
     /**
      * Blade string preprocessor: puts START after each (non-self-closing) pre opening tag.
@@ -56,22 +57,6 @@ final class Pre extends QuoinComponent
         }
 
         return implode('', array_map(static fn (string $part): string => str_starts_with($part, '@verbatim') ? $part : $mark($part), $parts));
-    }
-
-    /**
-     * Removes START where the compile-time hook left it in text that only mentions a pre tag (inside a
-     * PHP string): right after something shaped like a pre opening tag, escaped or not. A U+E000 anywhere
-     * else is the author's own character and stays.
-     */
-    public static function unmark(string $text): string
-    {
-        $prefix = config('quoin.prefix', 'doc');
-        if (!is_string($prefix) || !str_contains($text, self::START)) {
-            return $text;
-        }
-        $pattern = '/((?:<|&lt;)\s*x[-:]' . preg_quote($prefix, '/') . '::pre\b[^<>]*?(?:>|&gt;))' . self::START . '/u';
-
-        return preg_replace($pattern, '$1', $text) ?? $text;
     }
 
     protected function ownAttributes(): array
@@ -180,7 +165,7 @@ final class Pre extends QuoinComponent
         if ($marked) {
             $text = substr($text, strlen(self::START));
         }
-        $text = self::unmark($text);
+        $text = PreMark::unmark($text);
         $lines = preg_split('/\r\n|\n|\r/', $text) ?: [''];
         if (trim($lines[0]) === '') {
             array_shift($lines);

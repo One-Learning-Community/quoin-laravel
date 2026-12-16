@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Rendering;
 
-use Quoin\Laravel\Components\Pre;
 use Quoin\Laravel\Tag;
 use Illuminate\Support\HtmlString;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 
 /** @internal Engine detail, not public API. It may change in any release. */
 final class NodeRegistry
@@ -88,7 +87,7 @@ final class NodeRegistry
 
     /**
      * The rendered html as text and node objects. Pre's compile-time start mark (U+E000) can end up in
-     * text that only mentions a pre tag (inside a PHP string); {@see Pre::unmark()} removes it from the
+     * text that only mentions a pre tag (inside a PHP string); {@see PreMark::unmark()} removes it from the
      * text segments unless $keepStartMark: a pre slot reads its own mark and unmarks the rest itself.
      *
      * @return list<object|string>
@@ -132,7 +131,7 @@ final class NodeRegistry
                 app(ThemeScope::class)->inherit($node);
             }
             if ($node === null && !$keepStartMark) {
-                $part = Pre::unmark($part);
+                $part = PreMark::unmark($part);
                 if ($part === '') {
                     continue;
                 }

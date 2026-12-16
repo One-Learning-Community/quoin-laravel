@@ -28,8 +28,26 @@ final class PdfAConfigTest extends TestCase
     {
         config(['quoin.pdfa' => '2u']);
 
-        $this->assertSame(PdfA::A2u, Quoin::pdfOptions()->pdfA());
+        $this->assertSame(PdfA::A2u, app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->pdfA());
         $this->assertTrue($this->isPdfA($this->document()->pdf()->toString()));
+    }
+
+    public function test_opting_out_of_the_config_pdfa_allows_encryption(): void
+    {
+        config(['quoin.pdfa' => '2u']);
+
+        $pdf = $this->document()->encrypt('x')->pdfA(null)->pdf()->toString();
+
+        $this->assertStringContainsString('/Encrypt', $pdf);
+        $this->assertFalse($this->isPdfA($pdf));
+    }
+
+    public function test_config_pdfa_with_encryption_and_no_opt_out_throws(): void
+    {
+        config(['quoin.pdfa' => '2u']);
+
+        $this->expectException(\Quoin\Exception\InvalidArgument::class);
+        $this->document()->encrypt('x')->pdf()->toString();
     }
 
     public function test_an_invalid_config_value_is_rejected(): void

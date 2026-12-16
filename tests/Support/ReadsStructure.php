@@ -19,6 +19,12 @@ trait ReadsStructure
     /** Whether a PDF has a structure tree; looks inside object streams (and decrypts with $password). */
     private static function isTagged(string $pdf, string $password = ''): bool
     {
+        return str_contains(self::qdf($pdf, $password), '/StructTreeRoot');
+    }
+
+    /** A PDF as qpdf's readable QDF text: object streams opened (and decrypted with $password). */
+    private static function qdf(string $pdf, string $password = ''): string
+    {
         $file = tempnam(sys_get_temp_dir(), 'pc') . '.pdf'; // qpdf's AppArmor profile wants .pdf
         rename(substr($file, 0, -4), $file);
         file_put_contents($file, $pdf);
@@ -27,6 +33,6 @@ trait ReadsStructure
         unlink($file);
         @unlink($file . '.qdf');
 
-        return str_contains($qdf, '/StructTreeRoot');
+        return $qdf;
     }
 }

@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Illuminate\Support\Facades\{Log, Route};
 use Quoin\Exception\{ImageUnreadable, InvalidValue};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Preview\PreviewController;
@@ -142,7 +142,7 @@ final class HardeningTest extends TestCase
     {
         $this->setEnv('local');
         Quoin::preview('pdf.hello', fn () => 'nope');
-        $this->expectException(\UnexpectedValueException::class);
+        $this->expectException(\Quoin\Exception\InvalidArgument::class);
         $this->expectExceptionMessage('Preview data for pdf.hello must be an array');
         $this->laravel()->make(PreviewController::class)->show('pdf.hello');
     }
@@ -205,7 +205,7 @@ final class HardeningTest extends TestCase
     public function test_overflow_config_is_validated_case_insensitively(): void
     {
         config(['quoin.overflow' => 'CLIP']);
-        self::assertSame(OverflowMode::Clip, Quoin::pdfOptions()->overflow());
+        self::assertSame(OverflowMode::Clip, app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->overflow());
     }
 
     public function test_cache_dir_config_reaches_pdf_options(): void
@@ -215,7 +215,7 @@ final class HardeningTest extends TestCase
             app()->forgetInstance(QuoinManager::class);
             Quoin::clearResolvedInstances();
 
-            return Quoin::pdfOptions();
+            return app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
         };
         // FPM and the CLI can see different temp dirs; storage/ is the same for both
         self::assertSame(storage_path('framework/cache/quoin'), $options(null)->cacheDir());
@@ -228,17 +228,17 @@ final class HardeningTest extends TestCase
         config(['quoin.overflow' => 'bogus']);
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid quoin.overflow');
-        Quoin::pdfOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
     }
 
     public function test_overflow_default_depends_on_environment(): void
     {
         config(['quoin.overflow' => null]);
-        self::assertSame(OverflowMode::Throw, Quoin::pdfOptions()->overflow());
+        self::assertSame(OverflowMode::Throw, app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->overflow());
         $this->laravel()->forgetInstance(QuoinManager::class);
         \Illuminate\Support\Facades\Facade::clearResolvedInstance(QuoinManager::class);
         $this->setEnv('production');
-        self::assertSame(OverflowMode::Clip, Quoin::pdfOptions()->overflow());
+        self::assertSame(OverflowMode::Clip, app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->overflow());
     }
 
     public function test_non_string_page_size_throws(): void
@@ -271,10 +271,11 @@ final class HardeningTest extends TestCase
         $this->nodeFrom('<x-doc::table><x-doc::thead></x-doc::thead></x-doc::table>');
     }
 
-    public function test_facade_docblock_has_single_options_line(): void
+    public function test_facade_docblock_lists_only_the_public_calls(): void
     {
         $src = (string) file_get_contents(__DIR__ . '/../../src/Facades/Quoin.php');
-        self::assertSame(1, substr_count($src, 'static \Quoin\Export\PdfOptions pdfOptions()'));
+        preg_match_all('/@method static \S+ (\w+)\(/', $src, $m);
+        self::assertSame(['view', 'make', 'preview'], $m[1]);
     }
 
     public function test_link_accepts_stringable_and_rejects_bad_href(): void
@@ -352,7 +353,7 @@ final class HardeningTest extends TestCase
     public function test_on_warning_writes_to_log(): void
     {
         $spy = Log::spy();
-        $cb = Quoin::pdfOptions()->onWarning();
+        $cb = app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->onWarning();
         self::assertNotNull($cb);
         $cb('careful');
         $spy->shouldHaveReceived('warning')->with('[quoin] careful')->once();

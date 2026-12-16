@@ -53,7 +53,7 @@ final class BlockComponentsTest extends TestCase
     public function test_link_requires_href(): void
     {
         self::assertSame('https://x.test', $this->nodeFrom('<x-doc::link href="https://x.test">go</x-doc::link>')->uri());
-        $this->expectException(\Quoin\Laravel\Exception\InvalidStructure::class);
+        $this->expectException(\Quoin\Exception\InvalidStructure::class);
         $this->nodeFrom('<x-doc::link>go</x-doc::link>');
     }
 

@@ -4,20 +4,27 @@ return [
     // Blade tag prefix: <x-doc::page>, <x-doc::table>... Lowercase letters, digits and dashes.
     // Read at boot; templates written with another prefix fail with Blade's "Unable to locate a class or view".
     'prefix' => 'doc',
-    // Default page size used by <x-doc::page> when no size is given: a0-a6, b4, b5, letter, legal,
+    // `paper` is the default page size used by <x-doc::page> when no size is given: a0-a6, b4, b5, letter, legal,
     // tabloid, executive, or a width and height such as '8.5in 11in'
     'paper' => 'a4',
     'margin' => '20mm',
+    // `fonts` (here, top level) registers font families for every format; `html.fonts` below only picks how HTML output carries them.
     // Font families: name => [weight => ['normal' => path, 'italic' => path]]. Inter is always available.
     'fonts' => [],
     // Font for equations: path of an OpenType math font with a MATH table (TrueType or CFF/.otf; not a collection, CFF2 or CID-keyed font). null = bundled
     // STIX Two Math. Affects PDF and HTML only; Word equations always use Cambria Math.
     'math_font' => null,
+    // Font families tried, in order, for a character the text's own font lacks. Names must be registered in `fonts` or be bundled.
     'fallback_fonts' => [],
     // The name Word uses for a family: family => name. Meant for metric-compatible pairs (Cousine => Courier New, the default for Cousine).
     'font_word_names' => [],
-    // Theme overrides: font_family, mono_family (what the `monospace` font keyword means; default Cousine), font_size (pt float), color, line_height
+    // Theme overrides, the same keys as ->theme(): font_family, mono_family (what the `monospace` font keyword means; default Cousine),
+    // font_size (pt float), color, line_height, code_theme (a code theme name; quoin.code.theme sets the highlighter's default) and
+    // styles (name => attribute array). These merge onto the built-in styles; the `styles` key below is applied after
+    // them and wins when both define the same name.
     'theme' => [],
+    // `styles` (here, top level) are named styles for document tags; `markup.styles` below is a different setting:
+    // whether converted HTML keeps its own inline style="".
     // Named styles usable as style="card": name => attribute array (same keys as tag attributes)
     'styles' => [],
     // throw | clip | null (null = throw in local/testing, clip elsewhere)
@@ -43,7 +50,7 @@ return [
         'rsvg_convert' => env('QUOIN_RSVG_CONVERT'),
     ],
     'html' => [
-        // Fonts in HTML output: none (system-ui fallback stack) | embed (base64 @font-face, large)
+        // Not the registry above: how HTML output carries fonts: none (system-ui fallback stack) | embed (base64 @font-face, large)
         // | link (@font-face with URLs from font_url; needs font_url)
         // | sources (each family goes to the first class in font_sources that accepts it; works as is, via Google)
         'fonts' => 'none',
@@ -79,7 +86,7 @@ return [
     'markup' => [
         // Invokable class implementing Quoin\Laravel\Markup\ImageResolver: turns an <img src> into bytes, or null when missing.
         'images' => null,
-        // 'theme' (HTML gives structure; the theme styles it) or 'original' (inline style="" applied on top).
+        // Not the named styles above: 'theme' (HTML gives structure; the theme styles it) or 'original' (inline style="" applied on top).
         'styles' => 'theme',
         // 'drop' or 'keep' paragraphs that hold only &nbsp; or <br>.
         'blank_paragraphs' => 'drop',

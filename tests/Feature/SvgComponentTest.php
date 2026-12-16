@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\Exception\ImageUnreadable;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\Tests\TestCase;
+use Quoin\Support\AltText;
 use Quoin\Svg;
 use Quoin\Value\Length;
 
@@ -45,7 +46,8 @@ final class SvgComponentTest extends TestCase
         self::assertSame('Acme logo', $n->altText());
         $none = $this->nodeFrom('<x-doc::svg src="logo.svg" />');
         self::assertInstanceOf(Svg::class, $none);
-        self::assertSame('Acme', $none->altText(), 'the title stands in');
+        self::assertNull($none->altText());
+        self::assertSame('Acme', AltText::spoken($none), 'the title stands in');
         self::assertFalse($none->isDecorative());
         $decorative = $this->nodeFrom('<x-doc::svg src="logo.svg" alt="" />');
         self::assertInstanceOf(Svg::class, $decorative);
@@ -78,7 +80,8 @@ final class SvgComponentTest extends TestCase
 
         self::assertInstanceOf(Svg::class, $withTitle);
         self::assertInstanceOf(Svg::class, $decorative);
-        self::assertSame('Logo', $withTitle->altText());
+        self::assertNull($withTitle->altText());
+        self::assertSame('Logo', AltText::spoken($withTitle));
         self::assertSame('', $decorative->altText());
     }
 

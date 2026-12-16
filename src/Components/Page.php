@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Illuminate\Support\Str;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\Laravel\Rendering\Segments;
 use Quoin\Value\{Edges, Length};

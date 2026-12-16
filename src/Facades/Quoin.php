@@ -10,8 +10,6 @@ use Quoin\Laravel\QuoinManager;
 /**
  * @method static \Quoin\Laravel\PendingDocument view(string $view, array<string, mixed> $data = [])
  * @method static \Quoin\Laravel\PendingDocument make(\Quoin\Document $doc)
- * @method static \Quoin\Export\PdfOptions pdfOptions()
- * @method static \Quoin\Markup\MarkupOptions markupOptions()
  * @method static void preview(string $view, \Closure|array<string, mixed> $data = [])
  *
  * @see QuoinManager

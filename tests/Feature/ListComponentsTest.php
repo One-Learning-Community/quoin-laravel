@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\Exception\InvalidValue;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 use Quoin\ListNode;
 use Quoin\Style\ListMarker;

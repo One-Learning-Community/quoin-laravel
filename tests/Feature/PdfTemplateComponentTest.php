@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\{Column, Document, Page, PdfPage, Place, QrCode, Text};
 use Quoin\Exception\{InvalidValue, PdfUnreadable};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 use Quoin\Style\Anchor;
 use Quoin\Value\{Length, Percent};

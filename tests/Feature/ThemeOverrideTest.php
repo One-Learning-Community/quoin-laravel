@@ -7,7 +7,7 @@ namespace Quoin\Laravel\Tests\Feature;
 use Illuminate\Support\Facades\Blade;
 use Quoin\Document;
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Rendering\ThemeScope;
 use Quoin\Laravel\Tests\TestCase;
@@ -177,13 +177,11 @@ final class ThemeOverrideTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function badConfigKeys(): iterable
     {
-        yield 'unknown' => ['font_sise', "Unknown key quoin.theme.font_sise; allowed keys: font_family, mono_family, font_size, color, line_height"];
-        yield 'code_theme' => ['code_theme', 'Unknown key quoin.theme.code_theme; set the code theme with quoin.code.theme'];
-        yield 'styles' => ['styles', 'Unknown key quoin.theme.styles; define named styles in quoin.styles'];
+        yield 'unknown' => ['font_sise', "Unknown key quoin.theme.font_sise; allowed keys: font_family, mono_family, font_size, color, line_height, code_theme, styles"];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('badConfigKeys')]
-    public function test_config_theme_rejects_keys_it_does_not_use(string $key, string $message): void
+    public function test_config_theme_rejects_unknown_keys(string $key, string $message): void
     {
         config(['quoin.theme' => [$key => 'x']]);
         $this->expectException(\InvalidArgumentException::class);

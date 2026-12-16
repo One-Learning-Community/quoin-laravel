@@ -7,8 +7,7 @@ namespace Quoin\Laravel;
 use Illuminate\Support\Traits\Macroable;
 use Quoin\Code\{CodeHighlighting, CodeTheme, PhikiHighlighter};
 use Quoin\Document;
-use Quoin\Exception\{InvalidValue, MissingExporter, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\{InvalidArgument, InvalidStructure, InvalidValue, MissingExporter, UnknownAttribute};
 use Quoin\Laravel\Preview\PreviewRegistry;
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\OverflowMode;
@@ -18,8 +17,7 @@ use Quoin\Markup\{BlankParagraphs, MarkupOptions, StyleMode};
 use Quoin\Style\{Style, Theme};
 use Quoin\Text\{FontFace, FontSet};
 
-/** Not final only so tests can stand in a missing exporter; see docxExporterClass(). */
-class QuoinManager
+final class QuoinManager
 {
     use Macroable;
 
@@ -33,9 +31,18 @@ class QuoinManager
     /** @var array<string, \Closure> markup image resolvers by class name without a leading backslash, one instance per class */
     private array $imageResolvers = [];
 
-    /** @internal The container builds the manager. */
-    public function __construct(private readonly NodeRegistry $registry, private readonly PreviewRegistry $previews)
-    {
+    /**
+     * @param string|null $docxExporterClass test seam: the Word exporter's class name, default quoin/docx's
+     * @param bool|null $phikiAvailable test seam: whether phiki/phiki counts as installed, default asks the class
+     *
+     * @internal The container builds the manager; the arguments after the registries are for tests.
+     */
+    public function __construct(
+        private readonly NodeRegistry $registry,
+        private readonly PreviewRegistry $previews,
+        private readonly ?string $docxExporterClass = null,
+        private readonly ?bool $phikiAvailable = null,
+    ) {
     }
 
     /** @param \Closure|array<string, mixed> $data */
@@ -76,13 +83,21 @@ class QuoinManager
         return new PendingDocument($doc, $this);
     }
 
-    /** Options shared by every format: theme, fonts, warning sink and strict mode. */
+    /**
+     * Options shared by every format: theme, fonts, warning sink and strict mode.
+     *
+     * @internal
+     */
     public function exportOptions(): ExportOptions
     {
         return $this->export ??= $this->buildExportOptions();
     }
 
-    /** @return list<string> the bundled and registered font family names */
+    /**
+     * @return list<string> the bundled and registered font family names
+     *
+     * @internal
+     */
     public function fontFamilies(): array
     {
         return array_map(static fn (FontFace $face): string => $face->family, $this->exportOptions()->fonts()->effectiveFaces());
@@ -101,13 +116,13 @@ class QuoinManager
         }
         $pageNumbers = config('quoin.docx.toc_page_numbers', true);
         if (!is_bool($pageNumbers)) {
-            throw new \InvalidArgumentException('Invalid quoin.docx.toc_page_numbers: ' . self::shown($pageNumbers) . '; expected true or false');
+            throw new InvalidArgument('Invalid quoin.docx.toc_page_numbers: ' . self::shown($pageNumbers) . '; expected true or false');
         }
         // An empty QUOIN_RSVG_CONVERT= in .env reads as '': off, like null.
         $rsvg = config('quoin.docx.rsvg_convert');
         $rsvg = $rsvg === '' ? null : $rsvg;
         if ($rsvg !== null && !is_string($rsvg)) {
-            throw new \InvalidArgumentException('Invalid quoin.docx.rsvg_convert: ' . self::shown($rsvg) . '; expected null or the path to rsvg-convert');
+            throw new InvalidArgument('Invalid quoin.docx.rsvg_convert: ' . self::shown($rsvg) . '; expected null or the path to rsvg-convert');
         }
         $base = $this->exportOptions();
         $class = 'Quoin\\Docx\\DocxOptions';
@@ -118,11 +133,13 @@ class QuoinManager
         return $this->docx = new $class(theme: $base->theme(), fonts: $base->fonts(), onWarning: $base->onWarning(), strict: $base->strict(), tocPageNumbers: $pageNumbers, rsvgConvert: $rsvg);
     }
 
+    /** @internal */
     public function pdfOptions(): PdfOptions
     {
         return $this->pdf ??= $this->buildPdfOptions();
     }
 
+    /** @internal */
     public function htmlOptions(): HtmlOptions
     {
         return $this->html ??= $this->buildHtmlOptions();
@@ -137,7 +154,7 @@ class QuoinManager
      */
     public function docxExporter(): Exporter
     {
-        $class = static::docxExporterClass();
+        $class = $this->docxExporterClass ?? 'Quoin\\Docx\\DocxExporter';
         if (!class_exists($class) || !is_subclass_of($class, Exporter::class)) {
             throw MissingExporter::for('docx', 'quoin/docx');
         }
@@ -145,18 +162,21 @@ class QuoinManager
         return new $class();
     }
 
-    protected static function docxExporterClass(): string
-    {
-        return 'Quoin\\Docx\\DocxExporter';
-    }
-
-    /** Options for `<x-doc::markup>`, built from `quoin.markup` on first use. */
+    /**
+     * Options for `<x-doc::markup>`, built from `quoin.markup` on first use.
+     *
+     * @internal
+     */
     public function markupOptions(): MarkupOptions
     {
         return $this->markup ??= $this->buildMarkupOptions();
     }
 
-    /** Code block highlighting, built from `quoin.code` on first use. */
+    /**
+     * Code block highlighting, built from `quoin.code` on first use.
+     *
+     * @internal
+     */
     public function codeHighlighting(): CodeHighlighting
     {
         return $this->code ??= $this->buildCodeHighlighting();
@@ -167,6 +187,8 @@ class QuoinManager
      * shared by every markup tag naming it, and by `quoin.markup.images` when that names the same class.
      *
      * @return \Closure(string): ?string
+     *
+     * @internal
      */
     public function markupImageResolver(mixed $class): \Closure
     {
@@ -178,9 +200,9 @@ class QuoinManager
     }
 
     /** The error for a bad `images` attribute on a markup tag. */
-    private static function invalidMarkupImages(mixed $value): \InvalidArgumentException
+    private static function invalidMarkupImages(mixed $value): InvalidArgument
     {
-        return new \InvalidArgumentException('Invalid ' . Tag::of('markup') . ' images: ' . (is_scalar($value) ? var_export($value, true) : get_debug_type($value)) . '; expected an invokable class name implementing ' . Markup\ImageResolver::class . " or 'none'");
+        return new InvalidArgument('Invalid ' . Tag::of('markup') . ' images: ' . (is_scalar($value) ? var_export($value, true) : get_debug_type($value)) . '; expected an invokable class name implementing ' . Markup\ImageResolver::class . " or 'none'");
     }
 
     /** @return \Closure(string): ?string */
@@ -202,29 +224,33 @@ class QuoinManager
         $blank = config('quoin.markup.blank_paragraphs', 'drop');
         $mode = is_string($styles) ? StyleMode::tryFrom($styles) : null;
         if ($mode === null) {
-            throw new \InvalidArgumentException('Invalid quoin.markup.styles: ' . (is_scalar($styles) ? var_export($styles, true) : get_debug_type($styles)) . "; expected 'theme' or 'original'");
+            throw new InvalidArgument('Invalid quoin.markup.styles: ' . (is_scalar($styles) ? var_export($styles, true) : get_debug_type($styles)) . "; expected 'theme' or 'original'");
         }
         $paragraphs = is_string($blank) ? BlankParagraphs::tryFrom($blank) : null;
         if ($paragraphs === null) {
-            throw new \InvalidArgumentException('Invalid quoin.markup.blank_paragraphs: ' . (is_scalar($blank) ? var_export($blank, true) : get_debug_type($blank)) . "; expected 'drop' or 'keep'");
+            throw new InvalidArgument('Invalid quoin.markup.blank_paragraphs: ' . (is_scalar($blank) ? var_export($blank, true) : get_debug_type($blank)) . "; expected 'drop' or 'keep'");
         }
 
         $images = self::configuredClass('markup.images', Markup\ImageResolver::class);
 
         $toc = config('quoin.markup.toc', true);
         if (!is_bool($toc)) {
-            throw new \InvalidArgumentException('Invalid quoin.markup.toc: ' . self::shown($toc) . '; expected true or false');
+            throw new InvalidArgument('Invalid quoin.markup.toc: ' . self::shown($toc) . '; expected true or false');
         }
 
         return new MarkupOptions(styles: $mode, images: $images === null ? null : $this->sharedImageResolver($images, 'markup.images'), blankParagraphs: $paragraphs, code: $this->markupCode(), toc: $toc);
     }
 
-    /** What markup gets for code: the configured highlighting, or false when `quoin.markup.highlight` is off. */
+    /**
+     * What markup gets for code: the configured highlighting, or false when `quoin.markup.highlight` is off.
+     *
+     * @internal
+     */
     public function markupCode(): CodeHighlighting|false
     {
         $highlight = config('quoin.markup.highlight', true);
         if (!is_bool($highlight)) {
-            throw new \InvalidArgumentException('Invalid quoin.markup.highlight: ' . self::shown($highlight) . '; expected true or false');
+            throw new InvalidArgument('Invalid quoin.markup.highlight: ' . self::shown($highlight) . '; expected true or false');
         }
 
         return $highlight ? $this->codeHighlighting() : false;
@@ -234,39 +260,39 @@ class QuoinManager
     {
         $theme = config('quoin.code.theme');
         if ($theme !== null && (!is_string($theme) || $theme === '')) {
-            throw new \InvalidArgumentException('Invalid quoin.code.theme: ' . self::shown($theme) . '; expected a theme name or null');
+            throw new InvalidArgument('Invalid quoin.code.theme: ' . self::shown($theme) . '; expected a theme name or null');
         }
         $variant = config('quoin.code.variant');
         if ($variant !== null && !in_array($variant, ['strip', 'caption'], true)) {
-            throw new \InvalidArgumentException('Invalid quoin.code.variant: ' . self::shown($variant) . "; expected 'strip', 'caption' or null");
+            throw new InvalidArgument('Invalid quoin.code.variant: ' . self::shown($variant) . "; expected 'strip', 'caption' or null");
         }
         $maps = [];
         foreach (['grammars', 'themes', 'aliases'] as $key) {
             $map = config("quoin.code.$key", []);
             if (!is_array($map) || ($map !== [] && array_is_list($map))) {
-                throw new \InvalidArgumentException("Invalid quoin.code.$key: " . self::shown($map) . '; expected a map of name => ' . ($key === 'aliases' ? 'language' : 'file path'));
+                throw new InvalidArgument("Invalid quoin.code.$key: " . self::shown($map) . '; expected a map of name => ' . ($key === 'aliases' ? 'language' : 'file path'));
             }
             foreach ($map as $name => $value) {
                 if (!is_string($value) || $value === '') {
-                    throw new \InvalidArgumentException("Invalid quoin.code.$key.$name: " . self::shown($value) . '; expected a ' . ($key === 'aliases' ? 'language name' : 'file path'));
+                    throw new InvalidArgument("Invalid quoin.code.$key.$name: " . self::shown($value) . '; expected a ' . ($key === 'aliases' ? 'language name' : 'file path'));
                 }
             }
             $maps[$key] = $map;
         }
         $injections = config('quoin.code.injections', []);
         if (!is_array($injections) || !array_is_list($injections)) {
-            throw new \InvalidArgumentException('Invalid quoin.code.injections: ' . self::shown($injections) . "; expected a list of ['path' => …, 'into' => [scope, …]]");
+            throw new InvalidArgument('Invalid quoin.code.injections: ' . self::shown($injections) . "; expected a list of ['path' => …, 'into' => [scope, …]]");
         }
         foreach ($injections as $i => $entry) {
             $into = is_array($entry) ? ($entry['into'] ?? null) : null;
             if (!is_array($entry) || !is_string($entry['path'] ?? null) || !is_array($into) || !array_is_list($into) || $into === [] || array_filter($into, 'is_string') !== $into) {
-                throw new \InvalidArgumentException("Invalid quoin.code.injections.$i: " . self::shown($entry) . "; expected ['path' => file path, 'into' => [scope, …]]");
+                throw new InvalidArgument("Invalid quoin.code.injections.$i: " . self::shown($entry) . "; expected ['path' => file path, 'into' => [scope, …]]");
             }
         }
 
         $custom = $maps['grammars'] !== [] || $maps['themes'] !== [] || $maps['aliases'] !== [] || $injections !== [];
         $highlighter = null;
-        if ($custom && $this->phikiAvailable()) {
+        if ($custom && $this->phikiInstalled()) {
             // Registration order matters: grammars before the injections that name them.
             $highlighter = new PhikiHighlighter();
             foreach ($maps['grammars'] as $name => $path) {
@@ -283,13 +309,15 @@ class QuoinManager
             }
         }
 
-        return new CodeHighlighting($this->phikiAvailable() ? $highlighter : false, $theme ?? CodeTheme::DEFAULT, $variant);
+        $theme ??= CodeTheme::DEFAULT;
+
+        return $this->phikiInstalled() ? new CodeHighlighting($highlighter, $theme, $variant) : CodeHighlighting::none($theme, $variant);
     }
 
     /** Whether phiki/phiki is installed; without it custom code config is validated but not registered. */
-    protected function phikiAvailable(): bool
+    private function phikiInstalled(): bool
     {
-        return PhikiHighlighter::available();
+        return $this->phikiAvailable ?? PhikiHighlighter::available();
     }
 
     /** @param \Closure(): PhikiHighlighter $register */
@@ -298,7 +326,7 @@ class QuoinManager
         try {
             return $register();
         } catch (\InvalidArgumentException $e) {
-            throw new \InvalidArgumentException("Invalid quoin.code.$key: " . $e->getMessage(), 0, $e);
+            throw new InvalidArgument("Invalid quoin.code.$key: " . $e->getMessage(), 0, $e);
         }
     }
 
@@ -357,7 +385,7 @@ class QuoinManager
         $overflow = config('quoin.overflow');
         $key = is_string($overflow) ? strtolower($overflow) : $overflow;
         if ($key !== null && $key !== 'throw' && $key !== 'clip') {
-            throw new \InvalidArgumentException('Invalid quoin.overflow: ' . (is_scalar($overflow) ? var_export($overflow, true) : get_debug_type($overflow)) . '; expected throw, clip or null');
+            throw new InvalidArgument('Invalid quoin.overflow: ' . (is_scalar($overflow) ? var_export($overflow, true) : get_debug_type($overflow)) . '; expected throw, clip or null');
         }
         $mode = match ($key) {
             'throw' => OverflowMode::Throw,
@@ -367,19 +395,19 @@ class QuoinManager
 
         $bookmarks = config('quoin.bookmarks', true);
         if (!is_bool($bookmarks)) {
-            throw new \InvalidArgumentException('Invalid quoin.bookmarks: ' . (is_scalar($bookmarks) ? var_export($bookmarks, true) : get_debug_type($bookmarks)) . '; expected true or false');
+            throw new InvalidArgument('Invalid quoin.bookmarks: ' . (is_scalar($bookmarks) ? var_export($bookmarks, true) : get_debug_type($bookmarks)) . '; expected true or false');
         }
 
         $tagged = config('quoin.tagged', false);
         if (!is_bool($tagged)) {
-            throw new \InvalidArgumentException('Invalid quoin.tagged: ' . (is_scalar($tagged) ? var_export($tagged, true) : get_debug_type($tagged)) . '; expected true or false');
+            throw new InvalidArgument('Invalid quoin.tagged: ' . (is_scalar($tagged) ? var_export($tagged, true) : get_debug_type($tagged)) . '; expected true or false');
         }
 
         $pdfA = config('quoin.pdfa');
         if ($pdfA !== null) {
             $level = is_string($pdfA) ? PdfA::tryFrom($pdfA) : null;
             if ($level === null) {
-                throw new \InvalidArgumentException('Invalid quoin.pdfa: ' . (is_scalar($pdfA) ? var_export($pdfA, true) : get_debug_type($pdfA)) . '; expected null, ' . implode(', ', array_slice(array_map(static fn (PdfA $l): string => $l->value, PdfA::cases()), 0, -1)) . ' or ' . PdfA::cases()[count(PdfA::cases()) - 1]->value);
+                throw new InvalidArgument('Invalid quoin.pdfa: ' . (is_scalar($pdfA) ? var_export($pdfA, true) : get_debug_type($pdfA)) . '; expected null, ' . implode(', ', array_slice(array_map(static fn (PdfA $l): string => $l->value, PdfA::cases()), 0, -1)) . ' or ' . PdfA::cases()[count(PdfA::cases()) - 1]->value);
             }
             $pdfA = $level;
         }
@@ -407,13 +435,13 @@ class QuoinManager
             'embed' => FontMode::Embed,
             'link' => FontMode::Link,
             'sources' => FontMode::Sources,
-            default => throw new \InvalidArgumentException('Invalid quoin.html.fonts: ' . (is_scalar($fonts) ? var_export($fonts, true) : get_debug_type($fonts)) . '; expected none, embed, link or sources'),
+            default => throw new InvalidArgument('Invalid quoin.html.fonts: ' . (is_scalar($fonts) ? var_export($fonts, true) : get_debug_type($fonts)) . '; expected none, embed, link or sources'),
         };
 
         $imageUrl = self::resolver('html.image_url', Html\ImageUrlResolver::class);
         $fontUrl = self::fontUrlResolver();
         if ($mode === FontMode::Link && $fontUrl === null) {
-            throw new \InvalidArgumentException('quoin.html.fonts is link, which needs quoin.html.font_url');
+            throw new InvalidArgument('quoin.html.fonts is link, which needs quoin.html.font_url');
         }
 
         $sources = $mode === FontMode::Sources ? self::fontSources() : [];
@@ -433,7 +461,11 @@ class QuoinManager
         );
     }
 
-    /** The `html.font_url` resolver, or null when unset. Also used by the LocalFonts binding. */
+    /**
+     * The `html.font_url` resolver, or null when unset. Also used by the LocalFonts binding.
+     *
+     * @internal
+     */
     public static function fontUrlResolver(): ?\Closure
     {
         return self::resolver('html.font_url', Html\FontUrlResolver::class);
@@ -444,16 +476,16 @@ class QuoinManager
     {
         $classes = config('quoin.html.font_sources', [\Quoin\Html\GoogleFonts::class]);
         if (!is_array($classes) || !array_is_list($classes)) {
-            throw new \InvalidArgumentException('Invalid quoin.html.font_sources: ' . (is_scalar($classes) ? var_export($classes, true) : get_debug_type($classes)) . '; expected a list of class names implementing ' . FontSource::class);
+            throw new InvalidArgument('Invalid quoin.html.font_sources: ' . (is_scalar($classes) ? var_export($classes, true) : get_debug_type($classes)) . '; expected a list of class names implementing ' . FontSource::class);
         }
         if ($classes === []) {
-            throw new \InvalidArgumentException('quoin.html.fonts is sources, which needs at least one class in quoin.html.font_sources');
+            throw new InvalidArgument('quoin.html.fonts is sources, which needs at least one class in quoin.html.font_sources');
         }
         $sources = [];
         foreach ($classes as $i => $class) {
             $key = "html.font_sources.$i";
             if (!is_string($class) || !is_subclass_of($class, FontSource::class)) {
-                throw new \InvalidArgumentException("Invalid quoin.$key: " . (is_scalar($class) ? var_export($class, true) : get_debug_type($class)) . '; expected an invokable class name implementing ' . FontSource::class);
+                throw new InvalidArgument("Invalid quoin.$key: " . (is_scalar($class) ? var_export($class, true) : get_debug_type($class)) . '; expected an invokable class name implementing ' . FontSource::class);
             }
             /** @var FontSource $instance */
             $instance = self::build($key, $class);
@@ -473,7 +505,7 @@ class QuoinManager
             if ($inner instanceof \InvalidArgumentException) {
                 throw $inner;
             }
-            throw new \InvalidArgumentException('Cannot build ' . ($what ?? "quoin.$key") . ' resolver ' . var_export($class, true) . ': ' . $e->getMessage(), 0, $e);
+            throw new InvalidArgument('Cannot build ' . ($what ?? "quoin.$key") . ' resolver ' . var_export($class, true) . ': ' . $e->getMessage(), 0, $e);
         }
     }
 
@@ -506,7 +538,7 @@ class QuoinManager
             return null;
         }
         if (!is_string($class) || !is_subclass_of($class, $interface)) {
-            throw new \InvalidArgumentException("Invalid quoin.$key: " . (is_scalar($class) ? var_export($class, true) : get_debug_type($class)) . "; expected an invokable class name implementing $interface or null");
+            throw new InvalidArgument("Invalid quoin.$key: " . (is_scalar($class) ? var_export($class, true) : get_debug_type($class)) . "; expected an invokable class name implementing $interface or null");
         }
 
         return $class;
@@ -516,7 +548,7 @@ class QuoinManager
     {
         $strict = config('quoin.strict', false);
         if (!is_bool($strict)) {
-            throw new \InvalidArgumentException('Invalid quoin.strict: ' . (is_scalar($strict) ? var_export($strict, true) : get_debug_type($strict)) . '; expected true or false');
+            throw new InvalidArgument('Invalid quoin.strict: ' . (is_scalar($strict) ? var_export($strict, true) : get_debug_type($strict)) . '; expected true or false');
         }
 
         return $strict;
@@ -532,7 +564,7 @@ class QuoinManager
         if ($dir === false || (is_string($dir) && $dir !== '')) {
             return $dir;
         }
-        throw new \InvalidArgumentException('Invalid quoin.cache_dir: ' . (is_scalar($dir) ? var_export($dir, true) : get_debug_type($dir)) . '; expected a directory path, false or null');
+        throw new InvalidArgument('Invalid quoin.cache_dir: ' . (is_scalar($dir) ? var_export($dir, true) : get_debug_type($dir)) . '; expected a directory path, false or null');
     }
 
     /** @param list<object|string> $segments */

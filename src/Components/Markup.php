@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Illuminate\Contracts\Support\Htmlable;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidArgument;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Rendering\NodeRegistry;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Markup\{BlankParagraphs, Markup as Converter, MarkupOptions, StyleMode};
 
@@ -33,6 +35,7 @@ final class Markup extends QuoinComponent
 
     protected function build(array $data): object
     {
+        $this->rejectStyleAttributes($data);
         $slot = $this->slotHtml($data);
         $given = ($this->html !== MarkupAbsent::Value) + ($this->text !== MarkupAbsent::Value) + ($slot !== null);
         if ($given !== 1) {
@@ -52,7 +55,7 @@ final class Markup extends QuoinComponent
             throw new InvalidStructure(Tag::of('markup') . ' ' . ($isHtml ? 'html' : 'text') . ' must be a string or null');
         }
 
-        return $isHtml ? Converter::html($source, $options) : Converter::text($source, $options);
+        return $isHtml ? Converter::html($source, $options) : Converter::text($source);
     }
 
     /**
@@ -85,12 +88,12 @@ final class Markup extends QuoinComponent
         $styles = $base->styles;
         if (isset($own['styles'])) {
             $styles = is_string($own['styles']) ? StyleMode::tryFrom($own['styles']) : null;
-            $styles ?? throw new \InvalidArgumentException('Invalid ' . Tag::of('markup') . ' styles: ' . self::show($own['styles']) . "; expected 'theme' or 'original'");
+            $styles ?? throw new InvalidArgument('Invalid ' . Tag::of('markup') . ' styles: ' . self::show($own['styles']) . "; expected 'theme' or 'original'");
         }
         $blank = $base->blankParagraphs;
         if (isset($own['blank-paragraphs'])) {
             $blank = is_string($own['blank-paragraphs']) ? BlankParagraphs::tryFrom($own['blank-paragraphs']) : null;
-            $blank ?? throw new \InvalidArgumentException('Invalid ' . Tag::of('markup') . ' blank-paragraphs: ' . self::show($own['blank-paragraphs']) . "; expected 'drop' or 'keep'");
+            $blank ?? throw new InvalidArgument('Invalid ' . Tag::of('markup') . ' blank-paragraphs: ' . self::show($own['blank-paragraphs']) . "; expected 'drop' or 'keep'");
         }
 
         $images = $base->images;

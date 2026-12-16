@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Components;
 
+use Quoin\Laravel\Rendering\BuildsEquation;
 use Quoin\Laravel\Rendering\NodeRegistry;
+use Quoin\Laravel\Rendering\QuoinComponent;
 
 /**
  * An equation inside running text: `<x-doc::math :math="$node" />`, `<x-doc::math math="x²" />` or

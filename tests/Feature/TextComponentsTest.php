@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\{Image, PageNumber, Text};
 use Quoin\Exception\ImageUnreadable;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 use Quoin\Style\{ImageFit, TextAlign};
 

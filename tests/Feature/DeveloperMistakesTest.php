@@ -39,4 +39,11 @@ final class DeveloperMistakesTest extends TestCase
         $this->expectExceptionMessage('document');
         $this->nodeFrom('<x-doc::page><x-doc::document><x-doc::page>a</x-doc::page></x-doc::document></x-doc::page>');
     }
+
+    public function test_a_page_inside_another_tag_is_invalid_structure(): void
+    {
+        $this->expectException(InvalidStructure::class);
+        $this->expectExceptionMessage('directly inside');
+        $this->nodeFrom('<x-doc::page><x-doc::column><x-doc::page>a</x-doc::page></x-doc::column></x-doc::page>');
+    }
 }

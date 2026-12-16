@@ -26,6 +26,8 @@ final class PendingHtml implements Attachable, Htmlable, \Stringable, Responsabl
     private ?PendingOutput $fragmentOutput = null;
 
     /**
+     * @internal Built by the pending document's `html()`.
+     *
      * @param \Closure(): Output $fragment the embeddable `.quoin` fragment
      * @param \Closure(): Output $page the full HTML page
      */

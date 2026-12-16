@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\Image;
 use Quoin\Markup\Markup;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Facades\Quoin;
 use Quoin\Laravel\QuoinManager;
 use Quoin\Laravel\Tests\Fixtures\FixtureImageResolver;
@@ -76,7 +76,7 @@ final class MarkupComponentTest extends TestCase
         config(['quoin.markup.images' => \Quoin\Laravel\Tests\Fixtures\UnbuildableImageResolver::class]);
         $this->fresh();
         $this->expectExceptionMessageMatches('/^Cannot build quoin\.markup\.images resolver /');
-        Quoin::markupOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->markupOptions();
     }
 
     public function test_label_inside_a_bold_text_tag(): void
@@ -140,7 +140,7 @@ final class MarkupComponentTest extends TestCase
         config(['quoin.markup.images' => RecordingImagesA::class]);
         $this->fresh();
         RecordingImageResolver::reset();
-        Quoin::markupOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->markupOptions();
         $this->nodeFrom('<x-doc::markup :html="$h" />', ['h' => '<img src="a.png">']);
         $this->nodeFrom('<x-doc::markup :html="$h" images="' . RecordingImagesA::class . '" />', ['h' => '<img src="b.png">']);
         $this->nodeFrom('<x-doc::markup :html="$h" images="\\' . RecordingImagesA::class . '" />', ['h' => '<img src="c.png">']);
@@ -237,7 +237,7 @@ final class MarkupComponentTest extends TestCase
     {
         config(['quoin.markup.toc' => false]);
         $this->fresh();
-        self::assertFalse(Quoin::markupOptions()->toc);
+        self::assertFalse(app(\Quoin\Laravel\QuoinManager::class)->markupOptions()->toc);
         $off = $this->nodeFrom('<x-doc::markup :html="$h" />', ['h' => '<h2>x</h2><p>a</p>']);
         $on = $this->nodeFrom('<x-doc::markup :html="$h" toc="true" />', ['h' => '<h2>x</h2><p>a</p>']);
         self::assertInstanceOf(View::class, $off);
@@ -262,7 +262,7 @@ final class MarkupComponentTest extends TestCase
         config(['quoin.markup.toc' => 'no']);
         $this->fresh();
         $this->expectExceptionMessage("Invalid quoin.markup.toc: 'no'; expected true or false");
-        Quoin::markupOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->markupOptions();
     }
 
     public function test_config_errors_surface_at_first_use(): void
@@ -280,7 +280,7 @@ final class MarkupComponentTest extends TestCase
         config(['quoin.markup.styles' => 'theme', 'quoin.markup.blank_paragraphs' => 'maybe']);
         $this->fresh();
         $this->expectExceptionMessage("Invalid quoin.markup.blank_paragraphs: 'maybe'; expected 'drop' or 'keep'");
-        Quoin::markupOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->markupOptions();
     }
 
     public function test_bad_images_config(): void
@@ -288,7 +288,7 @@ final class MarkupComponentTest extends TestCase
         config(['quoin.markup.images' => \stdClass::class]);
         $this->fresh();
         $this->expectExceptionMessage('Invalid quoin.markup.images: ' . var_export(\stdClass::class, true) . '; expected an invokable class name implementing ' . \Quoin\Laravel\Markup\ImageResolver::class . ' or null');
-        Quoin::markupOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->markupOptions();
     }
 
     public function test_bad_tag_override(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel;
 
 use Phactorial\Font\Font;
+use Quoin\Exception\InvalidArgument;
 use Quoin\Text\FontStyle;
 
 /**
@@ -86,7 +87,7 @@ final class FontConfig
         $out = [];
         foreach ($config as $i => $family) {
             if (!is_string($family) || $family === '') {
-                throw new \InvalidArgumentException(sprintf('Invalid font config quoin.fallback_fonts.%s: family must be a non-empty string', $i));
+                throw new InvalidArgument(sprintf('Invalid font config quoin.fallback_fonts.%s: family must be a non-empty string', $i));
             }
             $out[] = $family;
         }
@@ -125,9 +126,9 @@ final class FontConfig
         return $out;
     }
 
-    private static function invalid(string $at, string $why): \InvalidArgumentException
+    private static function invalid(string $at, string $why): InvalidArgument
     {
-        return new \InvalidArgumentException(sprintf('Invalid font config %s: %s', $at, $why));
+        return new InvalidArgument(sprintf('Invalid font config %s: %s', $at, $why));
     }
 
     private static function resolve(string $path): string

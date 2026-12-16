@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Rendering;
 
 use Quoin\Exception\ImageUnreadable;
-use Quoin\QuoinException;
+use Quoin\Exception\QuoinException;
 
 /**
  * Where an image, SVG or PDF src points, for the <image>, <svg> and <pdf-page> tags and page templates.

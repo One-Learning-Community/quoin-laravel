@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Quoin\Laravel\Components;
+namespace Quoin\Laravel\Rendering;
 
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tag;
 use Phactorial\Math;
 use Phactorial\Node\Node as MathNode;
@@ -31,7 +31,7 @@ trait BuildsEquation
         ['own' => $own] = $this->attrs($data);
         $math = $own['math'] ?? null;
         $tex = $own['tex'] ?? null;
-        $alt = $this->altOwn($own) ?? '';
+        $alt = $this->altOwn($own);
         if ($math !== null && $tex !== null) {
             throw new InvalidStructure("$tag takes either math or tex, not both");
         }
@@ -40,7 +40,9 @@ trait BuildsEquation
                 throw new InvalidStructure("$tag needs the tex attribute to be a string of TeX");
             }
 
-            return $this->styled(\Quoin\Equation::of(Math::tex($tex))->alt($alt), $data);
+            $node = \Quoin\Equation::of(Math::tex($tex));
+
+            return $this->styled($alt === null ? $node : $node->alt($alt), $data);
         }
         if (!is_string($math) && !$math instanceof MathNode) {
             throw new InvalidStructure("$tag requires a math attribute (a string, or a node built with Phactorial\\Math) or a tex attribute (a TeX string)");
@@ -50,6 +52,8 @@ trait BuildsEquation
             $math = Math::mathml($math);
         }
 
-        return $this->styled(\Quoin\Equation::of($math)->alt($alt), $data);
+        $node = \Quoin\Equation::of($math);
+
+        return $this->styled($alt === null ? $node : $node->alt($alt), $data);
     }
 }

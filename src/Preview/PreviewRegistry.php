@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Preview;
 
 use Closure;
+use Quoin\Exception\InvalidArgument;
 
 /** @internal Engine detail, not public API. It may change in any release. */
 final class PreviewRegistry
@@ -37,7 +38,7 @@ final class PreviewRegistry
         if ($data instanceof Closure) {
             $data = $data();
             if (!is_array($data)) {
-                throw new \UnexpectedValueException("Preview data for $view must be an array");
+                throw new InvalidArgument("Preview data for $view must be an array");
             }
         }
 

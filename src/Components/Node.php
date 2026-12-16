@@ -6,6 +6,7 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Component;
 use Quoin\Exception\InvalidValue;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Node as QuoinNode;
 
@@ -23,6 +24,7 @@ final class Node extends QuoinComponent
 
     protected function build(array $data): object
     {
+        $this->rejectStyleAttributes($data);
         $node = $this->attrs($data)['own']['node'] ?? null;
         if (!$node instanceof QuoinNode && !$node instanceof Component) {
             throw InvalidValue::for('node', get_debug_type($node))->withContext('node')->within('on ' . Tag::of('node'));

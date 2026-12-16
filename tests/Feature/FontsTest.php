@@ -77,7 +77,7 @@ final class FontsTest extends TestCase
     {
         $this->configure(['Brand' => [400 => ['normal' => self::INTER . '/Inter-Regular.ttf']]]);
 
-        $options = Quoin::pdfOptions();
+        $options = app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
 
         $this->assertTrue(\Quoin\Text\FontRegistry::fromSet($options->fonts(), $options->backend())->has('Brand'));
     }
@@ -86,7 +86,7 @@ final class FontsTest extends TestCase
     {
         $this->configure([], ['Brand']);
 
-        $this->assertSame(['Brand'], Quoin::pdfOptions()->fonts()->fallbacks);
+        $this->assertSame(['Brand'], app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->fonts()->fallbacks);
     }
 
     /** @return iterable<string, array{array<mixed>, string}> */
@@ -110,7 +110,7 @@ final class FontsTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid font config ' . $message);
 
-        Quoin::pdfOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
     }
 
     public function testBadFallbackEntryThrows(): void
@@ -119,7 +119,7 @@ final class FontsTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('quoin.fallback_fonts.1');
 
-        Quoin::pdfOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
     }
 
     public function testCommandWarnsAboutUnregisteredFallback(): void
@@ -138,7 +138,7 @@ final class FontsTest extends TestCase
         $this->configure(['Brand' => [400 => ['normal' => __DIR__ . '/../../../core/resources/fonts/Inter/Inter-Regular.ttf']]]);
         config(['quoin.font_word_names' => ['brand' => 'Arial', 'Cousine' => 'Consolas']]);
 
-        $fonts = Quoin::pdfOptions()->fonts();
+        $fonts = app(\Quoin\Laravel\QuoinManager::class)->pdfOptions()->fonts();
 
         $this->assertSame('Arial', $fonts->wordName('Brand'));
         $this->assertSame('Consolas', $fonts->wordName('Cousine'));
@@ -161,6 +161,6 @@ final class FontsTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid font config ' . $message);
 
-        Quoin::pdfOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
     }
 }

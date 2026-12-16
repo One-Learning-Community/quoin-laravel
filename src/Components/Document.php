@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Components;
 
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 
 /** @internal Engine detail, not public API. It may change in any release. */
 final class Document extends QuoinComponent
@@ -31,7 +32,7 @@ final class Document extends QuoinComponent
             throw UnknownAttribute::for('style')->within('on ' . Tag::of('document'));
         }
 
-        $children = $this->rawChildren($data, []);
+        $children = $this->rawChildren($data, [\Quoin\Page::class]);
         $pages = array_values(array_filter($children, static fn (object $n): bool => $n instanceof \Quoin\Page));
         if ($pages === []) {
             if ($children === []) {

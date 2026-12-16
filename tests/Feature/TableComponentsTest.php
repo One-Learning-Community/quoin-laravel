@@ -6,7 +6,7 @@ namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\Exception\InvalidValue;
 use Quoin\Table;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Laravel\Tests\TestCase;
 
 final class TableComponentsTest extends TestCase
@@ -58,7 +58,7 @@ BLADE;
     {
         $t = $this->nodeFrom('<x-doc::table><x-doc::tr><x-doc::td colspan="2" align="right" padding="2mm">x</x-doc::td></x-doc::tr></x-doc::table>');
         self::assertInstanceOf(Table::class, $t);
-        self::assertSame(2, $t->bodyRows()[0]->cells()[0]->span());
+        self::assertSame(2, $t->bodyRows()[0]->cells()[0]->colsSpanned());
     }
 
     public function test_td_and_th_take_rowspan(): void

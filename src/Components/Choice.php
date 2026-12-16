@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Components;
 
 use Quoin\Decorator\ChoiceOption;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Text;
 use Quoin\View;
 

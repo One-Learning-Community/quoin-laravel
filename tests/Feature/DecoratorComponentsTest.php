@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Quoin\Laravel\Tests\Feature;
 
 use Quoin\Decorator\{Badge, Blockquote, Callout, Card, ChoiceList, Field, KeyValueList, Section};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
 use Quoin\Value\{Length, Percent};
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
 use Quoin\Laravel\Facades\Quoin;
@@ -220,7 +220,7 @@ final class DecoratorComponentsTest extends TestCase
 
     public function test_inline_error_lists_mark(): void
     {
-        $this->expectException(\Quoin\Laravel\Exception\InvalidStructure::class);
+        $this->expectException(\Quoin\Exception\InvalidStructure::class);
         $this->expectExceptionMessage('<mark>');
         $this->nodeFrom('<x-doc::text><x-doc::view>x</x-doc::view><x-doc::card>y</x-doc::card></x-doc::text>');
     }

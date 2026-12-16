@@ -6,7 +6,8 @@ namespace Quoin\Laravel\Components;
 
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\Exception\InvalidValue;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\ListItem;
 use Quoin\ListNode;

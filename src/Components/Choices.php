@@ -8,7 +8,8 @@ use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\Decorator\ChoiceList;
 use Quoin\Decorator\ChoiceOption;
 use Quoin\Exception\InvalidValue;
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 
 /** @internal Engine detail, not public API. It may change in any release. */

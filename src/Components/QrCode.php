@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Components;
 
-use Quoin\Barcode\{ErrorCorrection, QrEyes, QrGradient, QrShape};
+use Quoin\Barcode\{ErrorCorrection, QrEyes, QrGradientType, QrShape};
 use Quoin\Exception\{InvalidValue, UnknownAttribute};
-use Quoin\Laravel\Exception\InvalidStructure;
+use Quoin\Exception\InvalidStructure;
+use Quoin\Laravel\Rendering\QuoinComponent;
 use Quoin\Laravel\Tag;
 use Quoin\Value\Color;
 
@@ -55,8 +56,8 @@ final class QrCode extends QuoinComponent
         }
         if (isset($own['gradient'])) {
             $node = $node->gradient(...self::gradient($own['gradient']), type: isset($own['gradient-type'])
-                ? self::choice($own['gradient-type'], 'gradient-type', QrGradient::class, 'horizontal, vertical, diagonal, inverse-diagonal or radial')
-                : QrGradient::Diagonal);
+                ? self::choice($own['gradient-type'], 'gradient-type', QrGradientType::class, 'horizontal, vertical, diagonal, inverse-diagonal or radial')
+                : QrGradientType::Diagonal);
         } elseif (isset($own['gradient-type'])) {
             throw self::invalid('gradient-type', $own['gradient-type'], 'it needs a gradient, such as gradient="#4f46e5 #0e7490"');
         }

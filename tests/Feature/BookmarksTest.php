@@ -61,6 +61,6 @@ final class BookmarksTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid quoin.bookmarks');
-        Quoin::pdfOptions();
+        app(\Quoin\Laravel\QuoinManager::class)->pdfOptions();
     }
 }
