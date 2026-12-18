@@ -9,16 +9,13 @@ use Quoin\Laravel\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Pins the exact PDF bytes of v0.1 for the Laravel example views. Phase 0 must not change them.
- *
- * Record (only on unchanged v0.1 code): UPDATE_GOLDEN=1 vendor/bin/phpunit --filter GoldenBytesTest
- * A php-pdf upgrade can change the font objects alone (php-pdf 1.26: subset tags, CIDSet, checksums).
- * Re-record then, after checking that the drawing itself is unchanged: delete the changed keys and record.
+ * The PDF bytes of the Laravel example views, as sha256 hashes: a change detector, not a promise (see "Golden files" in
+ * CONTRIBUTING.md). Refresh after an intended change: UPDATE_GOLDEN=1 vendor/bin/phpunit --filter GoldenBytesTest
  */
 final class GoldenBytesTest extends TestCase
 {
     private const string EXAMPLES = __DIR__ . '/../../../../examples/laravel';
-    private const string GOLDEN = __DIR__ . '/golden/pdf-v0.1.json';
+    private const string GOLDEN = __DIR__ . '/golden/pdf.json';
 
     /**
      * @param \Illuminate\Foundation\Application $app
@@ -26,7 +23,7 @@ final class GoldenBytesTest extends TestCase
     protected function defineEnvironment($app): void
     {
         $app['config']->set('view.paths', [self::EXAMPLES . '/views']);
-        // v0.1 had no bookmarks; with them off, everything drawn must still match its bytes.
+        // Bookmarks stay off, as they were when these hashes started.
         $app['config']->set('quoin.bookmarks', false);
         $app['config']->set('quoin.image_path', self::EXAMPLES . '/../assets');
     }
@@ -40,18 +37,18 @@ final class GoldenBytesTest extends TestCase
     }
 
     #[DataProvider('cases')]
-    public function test_pdf_bytes_match_v01(string $name): void
+    public function test_pdf_bytes_match_the_golden(string $name): void
     {
         /** @var array<string, array<string, mixed>> $all */
         $all = require self::EXAMPLES . '/data.php';
         $hash = hash('sha256', $this->pdfBytes($name, $all[$name]));
         $golden = self::golden();
-        if (getenv('UPDATE_GOLDEN') === '1' && !array_key_exists($name, $golden)) {
+        if (getenv('UPDATE_GOLDEN') === '1' && ($golden[$name] ?? null) !== $hash) {
             self::recordGolden($name, $hash);
             $golden[$name] = $hash;
         }
-        self::assertArrayHasKey($name, $golden, "No golden hash for $name; this phase must not add cases");
-        self::assertSame($golden[$name], $hash, "PDF bytes for $name changed; Phase 0 must keep PDF output byte-identical");
+        self::assertArrayHasKey($name, $golden, "No golden hash for $name; record it with UPDATE_GOLDEN=1");
+        self::assertSame($golden[$name], $hash, "PDF bytes for $name changed; if that was intended, refresh with UPDATE_GOLDEN=1 (see CONTRIBUTING.md)");
     }
 
     /** @param array<string, mixed> $data */
