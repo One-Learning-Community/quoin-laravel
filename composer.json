@@ -22,7 +22,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "quoin/core": "0.23.x-dev"
+                    "quoin/core": "1.0.x-dev"
                 }
             }
         },
@@ -32,7 +32,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "quoin/docx": "0.23.x-dev"
+                    "quoin/docx": "1.0.x-dev"
                 }
             }
         }
@@ -45,13 +45,13 @@
         "illuminate/routing": "^12.0|^13.0",
         "illuminate/support": "^12.0|^13.0",
         "illuminate/view": "^12.0|^13.0",
-        "quoin/core": "~0.23.0",
+        "quoin/core": "~1.0.0",
         "phactorial/phactorial": "^1.0"
     },
     "require-dev": {
         "bacon/bacon-qr-code": "^3.1",
         "orchestra/testbench": "^11.3",
-        "quoin/docx": "~0.23.0",
+        "quoin/docx": "~1.0.0",
         "phiki/phiki": "^2.2",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4"

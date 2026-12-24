@@ -9,7 +9,7 @@ Blade components for [Quoin](../../README.md): `<x-doc::*>` tags compile into th
 
 **Documentation:** [one-learning-community.github.io/quoin/laravel](https://one-learning-community.github.io/quoin/laravel/)
 
-> **Status: 0.23, before 1.0.** Until 1.0 a minor version may change the API; patch versions won't.
+> **Status: 1.0.** A breaking change to the public API waits for 2.0; minor versions add features and patch versions fix bugs.
 
 ## Install
 

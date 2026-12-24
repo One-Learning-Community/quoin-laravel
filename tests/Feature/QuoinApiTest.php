@@ -63,7 +63,7 @@ final class QuoinApiTest extends TestCase
     {
         // Names are split so a repo-wide grep for the old API stays empty.
         foreach (['Facades\\P' . 'df', 'PendingP' . 'df', 'PdfM' . 'anager'] as $name) {
-            self::assertFalse(class_exists('Quoin\\Laravel\\' . $name), $name); // @phpstan-ignore function.impossibleType
+            self::assertFalse(class_exists('Quoin\\Laravel\\' . $name), $name);
         }
     }
 }
