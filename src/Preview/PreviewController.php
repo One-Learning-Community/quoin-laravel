@@ -40,11 +40,11 @@ final class PreviewController
         abort_unless($this->registry->has($view), 404);
 
         $format = request()->query('format', 'pdf');
-        abort_unless(in_array($format, ['pdf', 'html', 'docx'], true), 404);
+        abort_unless(in_array($format, ['pdf', 'html', 'docx', 'pptx'], true), 404);
 
-        if ($format === 'docx') {
+        if ($format === 'docx' || $format === 'pptx') {
             try {
-                $this->quoin->docxExporter();
+                $format === 'docx' ? $this->quoin->docxExporter() : $this->quoin->pptxExporter();
             } catch (MissingExporter $e) {
                 // Not found, with the install hint: the preview is local-only, so the reason is worth showing.
                 return new HttpResponse($e->getMessage(), 404, ['Content-Type' => 'text/plain; charset=UTF-8']);
@@ -56,6 +56,7 @@ final class PreviewController
         return match ($format) {
             'html' => $pending->html()->toResponse(request()),
             'docx' => $pending->docx()->inline(),
+            'pptx' => $pending->pptx()->inline(),
             default => $pending->pdf()->inline(),
         };
     }

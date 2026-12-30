@@ -11,7 +11,7 @@ final class H3 extends QuoinComponent
 {
     protected function ownAttributes(): array
     {
-        return ['align', 'size', 'heading'];
+        return ['align', 'size', 'heading', 'fit-content', 'lines', 'min-text'];
     }
 
     protected function build(array $data): object

@@ -16,7 +16,7 @@ use Quoin\Value\{Edges, Length};
 /** @internal Engine detail, not public API. It may change in any release. */
 final class Page extends QuoinComponent
 {
-    private const array SLOTS = ['header', 'footer', 'first-header', 'first-footer', 'even-header', 'even-footer', 'background', 'overlay'];
+    private const array SLOTS = ['header', 'footer', 'first-header', 'first-footer', 'even-header', 'even-footer', 'background', 'overlay', 'notes'];
 
     /** Blade escapes bound attributes as text, which would corrupt the template's bytes; a constructor parameter reaches the tag as it is. */
     public function __construct(private readonly mixed $templateData = null)
@@ -25,7 +25,7 @@ final class Page extends QuoinComponent
 
     protected function ownAttributes(): array
     {
-        return ['size', 'orientation', 'margin', 'header-gap', 'footer-gap', 'template', 'template-data', 'template-page', 'template-password', 'mirror', 'theme'];
+        return ['size', 'orientation', 'margin', 'header-gap', 'footer-gap', 'template', 'template-data', 'template-page', 'template-password', 'mirror', 'theme', 'slide-layout', 'fit-content', 'min-text'];
     }
 
     protected function settlesEarlyChecks(): ?bool
@@ -68,6 +68,15 @@ final class Page extends QuoinComponent
         if (isset($own['mirror'])) {
             $page = $page->mirrorMargins($this->boolOwn($own['mirror'], 'mirror'));
         }
+        if (isset($own['slide-layout'])) {
+            try {
+                $page = $page->slideLayout(is_scalar($own['slide-layout']) ? (string) $own['slide-layout'] : '');
+            } catch (InvalidValue $e) {
+                throw $e->withContext('slide-layout')->within($location);
+            }
+        }
+        $fit = $this->fitOwn($own);
+        $page = $fit === null ? $page : $page->fitContent($fit->min, $fit->minText);
         $registry = app(NodeRegistry::class);
         foreach (self::SLOTS as $name) {
             if (!isset($slots[$name])) {
@@ -92,7 +101,8 @@ final class Page extends QuoinComponent
                 'first-footer' => $page->firstFooter(...$nodes),
                 'even-header' => $page->evenHeader(...$nodes),
                 'even-footer' => $page->evenFooter(...$nodes),
-                'background' => $page->background(...$nodes), // @phpstan-ignore match.alwaysTrue (SLOTS is the only source of $name; the default arm guards a slot added without a case)
+                'background' => $page->background(...$nodes),
+                'notes' => $page->notes(...$nodes), // @phpstan-ignore match.alwaysTrue (SLOTS is the only source of $name; the default arm guards a slot added without a case)
                 default => throw new \LogicException("Unhandled page slot \"$name\""),
             };
         }

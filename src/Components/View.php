@@ -14,8 +14,13 @@ final class View extends QuoinComponent
         return ['align' => 'align-items'];
     }
 
+    protected function ownAttributes(): array
+    {
+        return ['fit-content', 'min-text'];
+    }
+
     protected function build(array $data): object
     {
-        return $this->styled(\Quoin\View::make(...$this->children($data)), $data);
+        return $this->styled($this->fittedBox(\Quoin\View::make(...$this->children($data)), $data), $data);
     }
 }

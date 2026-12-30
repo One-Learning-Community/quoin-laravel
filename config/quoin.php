@@ -27,7 +27,7 @@ return [
     // whether converted HTML keeps its own inline style="".
     // Named styles usable as style="card": name => attribute array (same keys as tag attributes)
     'styles' => [],
-    // throw | clip | null (null = throw in local/testing, clip elsewhere)
+    // throw | clip | null (null = throw in local/testing, clip elsewhere); for PDF and PowerPoint
     'overflow' => null,
     // Turn headings (and anything with bookmark="…") into the PDF's bookmarks panel
     'bookmarks' => true,
@@ -47,6 +47,12 @@ return [
         'toc_page_numbers' => true,
         // Absolute path to librsvg's rsvg-convert (e.g. /usr/bin/rsvg-convert) to draw SVG pictures with it rather than Imagick,
         // whose SVG quality depends on how it was built. null = Imagick only.
+        'rsvg_convert' => env('QUOIN_RSVG_CONVERT'),
+    ],
+    'pptx' => [
+        // The path of a .pptx, .potx or .thmx file whose masters and theme the slides use; ->pptx($path) sets it for one.
+        'template' => null,
+        // As docx.rsvg_convert, for the picture beside each SVG in a PowerPoint file.
         'rsvg_convert' => env('QUOIN_RSVG_CONVERT'),
     ],
     'html' => [

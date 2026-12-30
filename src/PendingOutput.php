@@ -23,7 +23,7 @@ final class PendingOutput implements Attachable, Responsable
     private ?Output $output = null;
 
     /**
-     * @internal Built by the pending document's `pdf()`, `docx()` and `html()`.
+     * @internal Built by the pending document's `pdf()`, `docx()`, `pptx()` and `html()`.
      *
      * @param \Closure(): Output $render
      * @param string|null $extension the format's file extension, so a default name needs no render; null asks the output
@@ -99,7 +99,7 @@ final class PendingOutput implements Attachable, Responsable
     }
 
     /**
-     * For `$mailable->attach($pdf)`: named `document.pdf` (or `.docx`, `.html`) with the output's MIME type.
+     * For `$mailable->attach($pdf)`: named `document.pdf` (or `.docx`, `.pptx`, `.html`) with the output's MIME type.
      * Naming the attachment does not render; the document renders when it is attached, once.
      */
     public function toMailAttachment(): Attachment

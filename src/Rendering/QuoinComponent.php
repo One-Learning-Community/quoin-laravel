@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Quoin\Laravel\Rendering;
 
+use Quoin\Value\Length;
+use Quoin\Support\Fit;
 use Quoin\Laravel\{Tag, ThemeConfig};
 use Closure;
 use Illuminate\View\Component;
@@ -262,13 +264,68 @@ abstract class QuoinComponent extends Component
     }
 
     /**
-     * Applies the own `heading` attribute: the level a tagged PDF and the outline use, whatever the preset looks like.
+     * The own `fit-content`, alone or with the smallest scale (`fit-content="0.6"`), `min-text`, and on a text `lines`.
+     *
+     * @param array<string, mixed> $own
+     */
+    protected function fitOwn(array $own): ?Fit
+    {
+        $location = 'on ' . Tag::of($this->tag());
+        $fit = $own['fit-content'] ?? false; // null counts as off
+        if (is_string($fit) && !is_numeric($fit) && preg_match('/\d/', $fit) === 1) {
+            throw InvalidValue::for('smallest scale', $fit)->because('expected a number from 0.1 to 1, such as 0.7 for 70%')->withContext('fit-content')->within($location);
+        }
+        if (!is_numeric($fit) && !$this->boolOwn($fit, 'fit-content')) {
+            // Turned off with a value, it turns these off as well.
+            foreach (array_key_exists('fit-content', $own) ? [] : ['min-text', 'lines'] as $name) {
+                if (isset($own[$name])) {
+                    throw new InvalidStructure("$name $location only works with fit-content; add fit-content or remove $name");
+                }
+            }
+
+            return null;
+        }
+        $attribute = 'fit-content';
+        try {
+            $min = is_numeric($fit) ? (float) $fit : 0.7;
+            Fit::of($min, null);
+            $attribute = 'lines';
+            $lines = $own['lines'] ?? 1;
+            $lines = is_int($lines) || (is_string($lines) && ctype_digit($lines)) ? (int) $lines : throw InvalidValue::for('number of lines', is_scalar($lines) ? (string) $lines : get_debug_type($lines))->because('expected 1 or more');
+            Fit::of($min, null, $lines);
+            $attribute = 'min-text';
+            $size = $own['min-text'] ?? null;
+
+            return Fit::of($min, $size === null || $size instanceof Length ? $size : Length::parse(is_scalar($size) ? (string) $size : ''), $lines);
+        } catch (InvalidValue $e) {
+            throw $e->withContext($attribute)->within($location);
+        }
+    }
+
+    /**
+     * A box with its own `fit-content`.
+     *
+     * @param array<string, mixed> $data
+     */
+    protected function fittedBox(\Quoin\View $box, array $data): \Quoin\View
+    {
+        $fit = $this->fitOwn($this->attrs($data)['own']);
+
+        return $fit === null ? $box : $box->fitContent($fit->min, $fit->minText);
+    }
+
+    /**
+     * Applies the own `heading` attribute: the level a tagged PDF and the outline use, whatever the preset looks like;
+     * and `fit-content`.
      *
      * @param array<string, mixed> $data
      */
     protected function headed(\Quoin\Text $text, array $data): \Quoin\Text
     {
         $own = $this->attrs($data)['own'];
+
+        $fit = $this->fitOwn($own);
+        $text = $fit === null ? $text : $text->fitContent($fit->min, $fit->lines, $fit->minText);
 
         return isset($own['heading']) ? $text->asHeading($this->headingOwn($own['heading'])) : $text;
     }

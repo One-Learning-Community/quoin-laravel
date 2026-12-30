@@ -1,6 +1,6 @@
 {
     "name": "quoin/laravel",
-    "description": "Blade views to page-aware PDF, Word, and HTML documents, laid out by quoin/core.",
+    "description": "Blade views to page-aware PDF, Word, PowerPoint, and HTML documents, laid out by quoin/core.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://github.com/One-Learning-Community/quoin",
@@ -22,7 +22,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "quoin/core": "1.0.x-dev"
+                    "quoin/core": "1.1.x-dev"
                 }
             }
         },
@@ -32,7 +32,17 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "quoin/docx": "1.0.x-dev"
+                    "quoin/docx": "1.1.x-dev"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "../pptx",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "quoin/pptx": "1.1.x-dev"
                 }
             }
         }
@@ -45,20 +55,22 @@
         "illuminate/routing": "^12.0|^13.0",
         "illuminate/support": "^12.0|^13.0",
         "illuminate/view": "^12.0|^13.0",
-        "quoin/core": "~1.0.0",
+        "quoin/core": "~1.1.0",
         "phactorial/phactorial": "^1.0"
     },
     "require-dev": {
         "bacon/bacon-qr-code": "^3.1",
         "orchestra/testbench": "^11.3",
-        "quoin/docx": "~1.0.0",
+        "quoin/docx": "~1.1.0",
         "phiki/phiki": "^2.2",
         "phpstan/phpstan": "^2.3",
-        "phpunit/phpunit": "^13.4"
+        "phpunit/phpunit": "^13.4",
+        "quoin/pptx": "~1.1.0"
     },
     "suggest": {
         "phiki/phiki": "Syntax highlighting in code blocks (TextMate grammars and themes)",
-        "quoin/docx": "Word (.docx) export: ->docx() and ?format=docx previews"
+        "quoin/docx": "Word (.docx) export: ->docx() and ?format=docx previews",
+        "quoin/pptx": "PowerPoint (.pptx) export: ->pptx() and ?format=pptx previews"
     },
     "autoload": {
         "psr-4": {

@@ -5,13 +5,13 @@
 
 # quoin/laravel
 
-With this package you write a document as a Blade view and return it from a route as a PDF. The layout is done in PHP, so you don't need Chrome, Node or any other binary on the server. The same view can also be exported as a Word file or as HTML.
+With this package you write a document as a Blade view and return it from a route as a PDF. The layout is done in PHP, so you don't need Chrome, Node or any other binary on the server. The same view can also be exported as a Word file, as PowerPoint slides, or as HTML.
 
 You build the view from `<x-doc::*>` tags, not from HTML and CSS. This isn't an HTML-to-PDF converter. The tags describe a page layout directly, which is why a long table can repeat its header on every page and never cut a row in half.
 
 **Documentation:** [one-learning-community.github.io/quoin/laravel](https://one-learning-community.github.io/quoin/laravel/)
 
-> **Status: 1.0.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs.
+> **Status: 1.1.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs.
 
 ## Install
 
@@ -92,7 +92,7 @@ Route::get('/invoices/{invoice}/pdf', function (Invoice $invoice) {
 | `->store($path, 's3')` | Writes the file to one of your filesystem disks. |
 | `->toString()` | Returns the PDF as a string. |
 
-## Word and HTML
+## Word, PowerPoint, and HTML
 
 If people need to edit the document, you can give them a Word file made from the same view. Install the Word package:
 
@@ -109,6 +109,8 @@ return Quoin::view('pdf.invoice', ['invoice' => $invoice])
 ```
 
 The headings, lists, tables and page numbers in the Word file are real Word features, so it behaves like a document someone typed. Word lays out the pages itself, so a page break can land a line or two away from where it is in the PDF.
+
+For PowerPoint, run `composer require quoin/pptx` and call `pptx()`. Each page becomes a slide.
 
 There's also `html()`, which gives you the document as a full web page or as a fragment to put inside one of your own pages.
 
@@ -155,7 +157,8 @@ This README is the quick start. Everything else is on the docs site:
 | Change the config: paper size, theme, fonts, PDF/A | [Configuration](https://one-learning-community.github.io/quoin/laravel/configuration.html) |
 | Queue a render, store on S3, send mail, download from Livewire or Filament | [Recipes](https://one-learning-community.github.io/quoin/laravel/recipes.html) |
 | Write your own components, set a theme per document, add macros, handle errors | [Going further](https://one-learning-community.github.io/quoin/laravel/going-further.html) |
-| Export to Word or HTML | [Word export](https://one-learning-community.github.io/quoin/guide/word-export.html), [HTML export](https://one-learning-community.github.io/quoin/guide/html-export.html) |
+| Keep a certificate, a slide, or a handout on one page | [Fitting content on one page](https://one-learning-community.github.io/quoin/guide/pages.html#fitting-content-on-one-page) |
+| Export to Word, PowerPoint, or HTML | [Word export](https://one-learning-community.github.io/quoin/guide/word-export.html), [PowerPoint export](https://one-learning-community.github.io/quoin/guide/powerpoint-export.html), [HTML export](https://one-learning-community.github.io/quoin/guide/html-export.html) |
 | See complete documents with their source | [Examples](https://one-learning-community.github.io/quoin/examples.html) |
 
 ## Credits

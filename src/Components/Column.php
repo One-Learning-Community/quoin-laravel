@@ -14,8 +14,13 @@ final class Column extends QuoinComponent
         return ['align' => 'align-items'];
     }
 
+    protected function ownAttributes(): array
+    {
+        return ['fit-content', 'min-text'];
+    }
+
     protected function build(array $data): object
     {
-        return $this->styled(\Quoin\Column::make(...$this->children($data)), $data);
+        return $this->styled($this->fittedBox(\Quoin\Column::make(...$this->children($data)), $data), $data);
     }
 }

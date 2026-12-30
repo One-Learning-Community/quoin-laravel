@@ -24,6 +24,7 @@ final class QuoinManager
     private ?ExportOptions $export = null;
     private ?PdfOptions $pdf = null;
     private ?ExportOptions $docx = null;
+    private ?ExportOptions $pptx = null;
     private ?HtmlOptions $html = null;
     private ?MarkupOptions $markup = null;
     private ?CodeHighlighting $code = null;
@@ -34,6 +35,7 @@ final class QuoinManager
     /**
      * @param string|null $docxExporterClass test seam: the Word exporter's class name, default quoin/docx's
      * @param bool|null $phikiAvailable test seam: whether phiki/phiki counts as installed, default asks the class
+     * @param string|null $pptxExporterClass test seam: the PowerPoint exporter's class name, default quoin/pptx's
      *
      * @internal The container builds the manager; the arguments after the registries are for tests.
      */
@@ -42,6 +44,7 @@ final class QuoinManager
         private readonly PreviewRegistry $previews,
         private readonly ?string $docxExporterClass = null,
         private readonly ?bool $phikiAvailable = null,
+        private readonly ?string $pptxExporterClass = null,
     ) {
     }
 
@@ -118,12 +121,7 @@ final class QuoinManager
         if (!is_bool($pageNumbers)) {
             throw new InvalidArgument('Invalid quoin.docx.toc_page_numbers: ' . self::shown($pageNumbers) . '; expected true or false');
         }
-        // An empty QUOIN_RSVG_CONVERT= in .env reads as '': off, like null.
-        $rsvg = config('quoin.docx.rsvg_convert');
-        $rsvg = $rsvg === '' ? null : $rsvg;
-        if ($rsvg !== null && !is_string($rsvg)) {
-            throw new InvalidArgument('Invalid quoin.docx.rsvg_convert: ' . self::shown($rsvg) . '; expected null or the path to rsvg-convert');
-        }
+        $rsvg = self::rsvgConvert('quoin.docx.rsvg_convert');
         $base = $this->exportOptions();
         $class = 'Quoin\\Docx\\DocxOptions';
         if (!class_exists($class)) {
@@ -131,6 +129,45 @@ final class QuoinManager
         }
 
         return $this->docx = new $class(theme: $base->theme(), fonts: $base->fonts(), onWarning: $base->onWarning(), strict: $base->strict(), tocPageNumbers: $pageNumbers, rsvgConvert: $rsvg);
+    }
+
+    /**
+     * Options for PowerPoint export: the export options, as quoin/pptx's PptxOptions with `quoin.pptx` applied when
+     * that package is installed. The class is named as a string, like the exporter.
+     *
+     * @internal
+     */
+    public function pptxOptions(?string $template = null): ExportOptions
+    {
+        if ($this->pptx !== null && $template === null) {
+            return $this->pptx;
+        }
+        $rsvg = self::rsvgConvert('quoin.pptx.rsvg_convert');
+        $default = config('quoin.pptx.template');
+        if ($default !== null && !is_string($default)) {
+            throw new InvalidArgument('Invalid quoin.pptx.template: ' . self::shown($default) . '; expected null or the path of a PowerPoint template');
+        }
+        $path = $template ?? ($default === '' ? null : $default);
+        $base = $this->exportOptions();
+        $class = 'Quoin\\Pptx\\PptxOptions';
+        if (!class_exists($class)) {
+            return $this->pptx = $base;
+        }
+        $options = new $class(theme: $base->theme(), fonts: $base->fonts(), onWarning: $base->onWarning(), strict: $base->strict(), rsvgConvert: $rsvg, template: $path, overflow: self::overflow());
+
+        return $template === null ? $this->pptx = $options : $options;
+    }
+
+    private static function rsvgConvert(string $key): ?string
+    {
+        // An empty QUOIN_RSVG_CONVERT= in .env reads as '': off, like null.
+        $rsvg = config($key);
+        $rsvg = $rsvg === '' ? null : $rsvg;
+        if ($rsvg !== null && !is_string($rsvg)) {
+            throw new InvalidArgument("Invalid $key: " . self::shown($rsvg) . '; expected null or the path to rsvg-convert');
+        }
+
+        return $rsvg;
     }
 
     /** @internal */
@@ -157,6 +194,23 @@ final class QuoinManager
         $class = $this->docxExporterClass ?? 'Quoin\\Docx\\DocxExporter';
         if (!class_exists($class) || !is_subclass_of($class, Exporter::class)) {
             throw MissingExporter::for('docx', 'quoin/docx');
+        }
+
+        return new $class();
+    }
+
+    /**
+     * The PowerPoint exporter from quoin/pptx, which is optional: the class is named as a string, never imported.
+     *
+     * @throws MissingExporter when quoin/pptx is not installed
+     *
+     * @internal
+     */
+    public function pptxExporter(): Exporter
+    {
+        $class = $this->pptxExporterClass ?? 'Quoin\\Pptx\\PptxExporter';
+        if (!class_exists($class) || !is_subclass_of($class, Exporter::class)) {
+            throw MissingExporter::for('pptx', 'quoin/pptx');
         }
 
         return new $class();
@@ -380,19 +434,24 @@ final class QuoinManager
         );
     }
 
-    private function buildPdfOptions(): PdfOptions
+    /** What `quoin.overflow` says, for the formats laid out in pages. */
+    private static function overflow(): OverflowMode
     {
         $overflow = config('quoin.overflow');
         $key = is_string($overflow) ? strtolower($overflow) : $overflow;
         if ($key !== null && $key !== 'throw' && $key !== 'clip') {
             throw new InvalidArgument('Invalid quoin.overflow: ' . (is_scalar($overflow) ? var_export($overflow, true) : get_debug_type($overflow)) . '; expected throw, clip or null');
         }
-        $mode = match ($key) {
+
+        return match ($key) {
             'throw' => OverflowMode::Throw,
             'clip' => OverflowMode::Clip,
             default => app()->environment('local', 'testing') ? OverflowMode::Throw : OverflowMode::Clip,
         };
+    }
 
+    private function buildPdfOptions(): PdfOptions
+    {
         $bookmarks = config('quoin.bookmarks', true);
         if (!is_bool($bookmarks)) {
             throw new InvalidArgument('Invalid quoin.bookmarks: ' . (is_scalar($bookmarks) ? var_export($bookmarks, true) : get_debug_type($bookmarks)) . '; expected true or false');
@@ -419,7 +478,7 @@ final class QuoinManager
             fonts: $base->fonts(),
             onWarning: $base->onWarning(),
             strict: $base->strict(),
-            overflow: $mode,
+            overflow: self::overflow(),
             cacheDir: self::cacheDir(),
             bookmarks: $bookmarks,
             tagged: $tagged,
