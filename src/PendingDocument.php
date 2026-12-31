@@ -10,7 +10,7 @@ use Quoin\Exception\InvalidArgument;
 use Quoin\Export\Encryption;
 use Quoin\Export\PdfA;
 
-/** A resolved document waiting to be exported; each format method returns a {@see PendingOutput}. */
+/** A resolved document waiting to be exported; each format method returns a {@see PendingOutput}, or a group of them for `html()` and `svg()`. */
 final class PendingDocument
 {
     use Macroable;
@@ -19,6 +19,7 @@ final class PendingDocument
     private ?PendingHtml $html = null;
     private ?PendingOutput $docx = null;
     private ?PendingOutput $pptx = null;
+    private ?PendingSvg $svg = null;
 
     /** @internal Built by the manager's `view()` and `make()`. */
     public function __construct(
@@ -145,5 +146,11 @@ final class PendingDocument
             fn (): \Quoin\Export\Output => $this->document->toHtml($this->manager->htmlOptions()),
             fn (): \Quoin\Export\Output => $this->document->toHtml($this->manager->htmlOptions()->withFullPage(true)),
         );
+    }
+
+    /** The pages as SVG images that look like the PDF, one per page, for previews in a browser. */
+    public function svg(): PendingSvg
+    {
+        return $this->svg ??= new PendingSvg(fn (): \Quoin\Export\SvgPages => $this->document->toSvg($this->manager->svgOptions()));
     }
 }

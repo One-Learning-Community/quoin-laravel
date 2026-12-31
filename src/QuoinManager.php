@@ -11,7 +11,7 @@ use Quoin\Exception\{InvalidArgument, InvalidStructure, InvalidValue, MissingExp
 use Quoin\Laravel\Preview\PreviewRegistry;
 use Quoin\Laravel\Rendering\NodeRegistry;
 use Quoin\OverflowMode;
-use Quoin\Export\{Exporter, ExportOptions, FidelityLevel, FidelityReport, FontMode, HtmlOptions, PdfA, PdfOptions};
+use Quoin\Export\{Exporter, ExportOptions, FidelityLevel, FidelityReport, FontMode, HtmlOptions, PdfA, PdfOptions, SvgOptions};
 use Quoin\Html\FontSource;
 use Quoin\Markup\{BlankParagraphs, MarkupOptions, StyleMode};
 use Quoin\Style\{Style, Theme};
@@ -174,6 +174,14 @@ final class QuoinManager
     public function pdfOptions(): PdfOptions
     {
         return $this->pdf ??= $this->buildPdfOptions();
+    }
+
+    /** @internal */
+    public function svgOptions(): SvgOptions
+    {
+        $base = $this->exportOptions();
+
+        return new SvgOptions(theme: $base->theme(), fonts: $base->fonts(), onWarning: $base->onWarning(), strict: $base->strict(), overflow: self::overflow(), cacheDir: self::cacheDir());
     }
 
     /** @internal */
