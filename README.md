@@ -11,7 +11,7 @@ You build the view from `<x-doc::*>` tags, not from HTML and CSS. This isn't an 
 
 **Documentation:** [one-learning-community.github.io/quoin/laravel](https://one-learning-community.github.io/quoin/laravel/)
 
-> **Status: 1.1.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs.
+> **Status: 1.2.** The public API won't break before 2.0. Minor versions add features and patch versions fix bugs.
 
 ## Install
 
